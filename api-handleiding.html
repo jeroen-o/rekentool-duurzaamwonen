@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API-handleiding duurzaam wonen</title>
+<meta name="description" content="Handleiding voor de API van de rekentool duurzaam wonen: woninggegevens bij een adres en de volledige verduurzamingsberekening.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#003057; --primary-2:#0A4A80; --accent:#E5A138; --bg:#F3F6F9; --tekst:#1F2933; --tekst-l:#5B6773; --rand:#DDE4EB; --wit:#fff;
+  --ok:#1E7B3A; --ok-bg:#EAF6EE; --warn:#B26A00; --warn-bg:#FFF6E5; --err:#B3261E; --err-bg:#FCEEEC; --info:#2F6FB5; --info-bg:#EAF2FB;
+  --head:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --body:"DM Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r:12px; --shadow:0 1px 2px rgba(0,48,87,.06),0 6px 20px rgba(0,48,87,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tekst);font-family:var(--body);font-size:15px;line-height:1.6}
+a{color:var(--primary-2)}
+header{background:linear-gradient(135deg,#003057 0%,#0A4A80 100%);color:#fff;padding:28px 16px 24px}
+.wrap{max-width:1100px;margin:0 auto}
+.eyebrow{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+header h1{font-family:var(--head);font-weight:800;font-size:30px;margin:2px 0 0;line-height:1.15;letter-spacing:-.01em}
+header p{margin:8px 0 0;opacity:.88;max-width:75ch}
+header nav{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+header nav a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+header nav a:hover{background:rgba(255,255,255,.22)}
+.layout{max-width:1100px;margin:0 auto;padding:22px 16px 60px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
+.toc{position:sticky;top:16px;background:var(--wit);border:1px solid var(--rand);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);font-size:13px}
+.toc strong{font-family:var(--head);color:var(--primary);display:block;margin-bottom:6px}
+.toc a{display:block;color:var(--tekst);text-decoration:none;padding:3px 0}
+.toc a:hover{color:var(--primary-2)}
+.toc .sub{padding-left:10px;color:var(--tekst-l)}
+section.panel{background:var(--wit);border:1px solid var(--rand);border-radius:var(--r);padding:22px 24px;margin-bottom:20px;box-shadow:var(--shadow);min-width:0}
+@media (max-width:560px){section.panel{padding:18px 16px}}
+h2{font-family:var(--head);font-weight:800;font-size:21px;color:var(--primary);margin:0 0 10px;scroll-margin-top:16px}
+h3{font-family:var(--head);font-weight:700;font-size:16px;color:var(--primary);margin:22px 0 8px;scroll-margin-top:16px}
+p{margin:0 0 10px}
+ul,ol{margin:0 0 10px;padding-left:22px}
+code{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--rand);border-radius:4px;padding:1px 5px;word-break:break-word}
+pre{position:relative;margin:8px 0 14px;background:#0f2236;color:#e6edf5;border-radius:8px;padding:14px 14px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;word-break:normal}
+.kopieer{position:absolute;top:8px;right:8px;font:600 11px var(--body);background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 8px;cursor:pointer}
+.kopieer:hover{background:rgba(255,255,255,.25)}
+.methode{display:inline-block;font:700 12px var(--mono);padding:2px 8px;border-radius:5px;color:#fff;margin-right:6px;vertical-align:1px}
+.get{background:var(--ok)} .post{background:var(--info)}
+.endpoint{font-family:var(--mono);font-size:15px;font-weight:600;margin:6px 0 10px;word-break:break-all}
+.tabel{overflow-x:auto;margin:6px 0 14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--rand);vertical-align:top}
+thead th{background:var(--primary);color:#fff;font-weight:600;font-size:12.5px}
+td:first-child code{white-space:nowrap}
+.noot{font-size:13px;color:var(--tekst-l);background:var(--bg);border-left:3px solid var(--accent);padding:6px 10px;border-radius:4px;margin:6px 0 10px}
+.verplicht{color:var(--err);font-weight:700;font-size:11px;margin-left:4px}
+.melding{border-radius:8px;padding:10px 14px;margin:10px 0 14px;font-size:14px}
+.melding.info{background:var(--info-bg);color:#1d4f86}
+.melding.warn{background:var(--warn-bg);color:var(--warn);border-left:4px solid var(--accent)}
+.basis{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.basis label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+.basis input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--rand);border-radius:7px;min-width:min(100%,360px)}
+.knop{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:2px solid var(--primary);border-radius:8px;padding:6px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:var(--primary);color:#fff}
+.knop.sec{background:#fff;color:var(--primary)}
+.probeer{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end}
+@media (max-width:560px){.probeer{grid-template-columns:1fr 1fr}.probeer .knop{grid-column:1/-1}}
+.probeer input,.probeer select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--rand);border-radius:7px}
+.probeer label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+#resultaat{max-height:460px}
+.stap{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;margin-bottom:10px}
+.stap .nr{background:var(--primary);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.tabs{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tabs button{font:600 13px var(--body);border:1px solid var(--rand);background:#fff;color:var(--tekst);border-radius:6px;padding:5px 12px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.tabpaneel[hidden]{display:none}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:var(--tekst-l)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Voor ontwikkelaars en adviseurs</div>
+    <h1>API-handleiding duurzaam wonen</h1>
+    <p>Vraag met een postcode en huisnummer alle woninggegevens op: bouwjaar, woningtype, oppervlakten, energielabel-indicatie en geschatte woningwaarde. Of laat in één aanroep de volledige verduurzamingsberekening maken, net als in de rekentool.</p>
+    <nav><a href="./">← Naar de rekentool</a><a href="#snel-starten">Snel starten</a><a href="#woning">/v1/woning</a><a href="#berekening">/v1/berekening</a><a href="#fouten">Foutcodes</a></nav>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="toc" aria-label="Inhoud">
+    <strong>Inhoud</strong>
+    <a href="#overzicht">1. Wat zit erin</a>
+    <a href="#snel-starten">2. Snel starten</a>
+    <a href="#algemeen">3. Algemeen</a>
+    <a href="#woning">4. Woninggegevens</a>
+    <a class="sub" href="#woning-velden">Velden in het antwoord</a>
+    <a href="#berekening">5. Berekening (GET)</a>
+    <a class="sub" href="#berekening-parameters">Alle parameters</a>
+    <a href="#berekening-post">6. Berekening (POST)</a>
+    <a href="#berekening-antwoord">7. Antwoord berekening</a>
+    <a href="#uitgangspunten">8. Uitgangspunten</a>
+    <a href="#fouten">9. Foutcodes</a>
+    <a href="#voorbeelden">10. Codevoorbeelden</a>
+    <a href="#rekenregels">11. Rekenregels</a>
+    <a href="#bronnen">12. Bronnen en licenties</a>
+    <a href="#voorwaarden">13. Disclaimer en privacy</a>
+    <a href="#hosten">14. Zelf hosten</a>
+  </aside>
+
+  <main>
+    <section class="panel" id="overzicht">
+      <h2>1. Wat zit erin</h2>
+      <p>De API combineert de openbare registers van Kadaster, PDOK, 3D BAG en CBS met het rekenmodel van de rekentool duurzaam wonen. Eén aanroep levert:</p>
+      <div class="tabel"><table>
+        <thead><tr><th>Onderdeel</th><th>Inhoud</th><th>Bron</th></tr></thead>
+        <tbody>
+          <tr><td>Adres</td><td>Officieel adres, gemeente, wijk, buurt, coördinaten, BAG-identificaties</td><td>PDOK Locatieserver</td></tr>
+          <tr><td>Woning</td><td>Bouwjaar, woonoppervlakte, gebruiksdoel, woningtype (vrijstaand, hoek/2-onder-1-kap, tussen, appartement)</td><td>BAG</td></tr>
+          <tr><td>3D-geometrie</td><td>Grondvlak, schuin en plat dakoppervlak, buitengevel</td><td>3D BAG</td></tr>
+          <tr><td>Oppervlakten per maatregel</td><td>m² HR++-glas (leef/slaap), dak, spouwmuur, kruipruimte</td><td>Afgeleid uit 3D BAG</td></tr>
+          <tr><td>Aanwezigheid</td><td>Welke maatregelen op basis van het bouwjaar waarschijnlijk al aanwezig zijn</td><td>Rekenregel</td></tr>
+          <tr><td>Energielabel</td><td>Indicatie op basis van bouwjaar, en het verwachte label na verduurzamen</td><td>Rekenregel</td></tr>
+          <tr><td>Woningwaarde</td><td>Schatting met bandbreedte en volledige opbouw</td><td>CBS + BAG</td></tr>
+          <tr><td>Berekening</td><td>Per maatregel: investering, ISDE-subsidie, netto investering, gasbesparing, besparing per maand en maandlast. Daarnaast de totalen, financiering (Warmtefonds en hypotheek), energiekosten voor en na, en advies over vermogen warmtepomp en aantal zonnepanelen.</td><td>Rekenmodel rekentool</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" id="snel-starten">
+      <h2>2. Snel starten</h2>
+      <p>Je hebt geen account en geen API-sleutel nodig. Vul hieronder het adres van de API in; alle voorbeelden op deze pagina passen zich daaraan aan.</p>
+      <div class="basis">
+        <div><label for="basisUrl">Adres van de API (basis-URL)</label><input type="url" id="basisUrl" value="https://api.jouwdomein.nl" spellcheck="false"></div>
+        <button type="button" class="knop sec" id="basisZet">Toepassen</button>
+      </div>
+      <div class="stap"><span class="nr">1</span><div><strong>Woninggegevens bij een adres</strong><pre><code data-basis>curl "{BASIS}/v1/woning?postcode=7311KZ&amp;huisnummer=110"</code></pre></div></div>
+      <div class="stap"><span class="nr">2</span><div><strong>Woninggegevens + volledige berekening in één keer</strong><pre><code data-basis>curl "{BASIS}/v1/berekening?postcode=7311KZ&amp;huisnummer=110&amp;bewoners=3&amp;stroom=3500&amp;gas=1500"</code></pre></div></div>
+      <div class="stap"><span class="nr">3</span><div><strong>Zelf de invoer bepalen (JSON)</strong><pre><code data-basis>curl -X POST "{BASIS}/v1/berekening" \
+  -H "Content-Type: application/json" \
+  -d '{"verbruik":{"bewoners":2,"stroom_kwh":2900,"gas_m3":1350},"maatregelen":{"zon":{"aan":false}}}'</code></pre></div></div>
+
+      <h3 id="probeer">Probeer het</h3>
+      <form class="probeer" id="probeerForm" autocomplete="off">
+        <div><label for="pPc">Postcode</label><input id="pPc" value="7311 KZ"></div>
+        <div><label for="pHn">Huisnummer</label><input id="pHn" value="110"></div>
+        <div><label for="pEp">Endpoint</label><select id="pEp"><option value="woning">/v1/woning</option><option value="berekening">/v1/berekening</option></select></div>
+        <button type="submit" class="knop">Verstuur</button>
+      </form>
+      <pre id="resultaat"><code>Het antwoord verschijnt hier. Vul eerst het adres van de API hierboven in.</code></pre>
+    </section>
+
+    <section class="panel" id="algemeen">
+      <h2>3. Algemeen</h2>
+      <div class="tabel"><table>
+        <tbody>
+          <tr><th scope="row">Protocol</th><td>HTTPS, REST. Antwoorden in JSON (UTF-8), met getallen in punt-notatie (<code>1234.56</code>) en bedragen in euro's inclusief btw.</td></tr>
+          <tr><th scope="row">Authenticatie</th><td>Geen. De API is openbaar.</td></tr>
+          <tr><th scope="row">CORS</th><td>Toegestaan vanaf elk domein (<code>Access-Control-Allow-Origin: *</code>). Je kunt de API dus rechtstreeks vanuit de browser aanroepen.</td></tr>
+          <tr><th scope="row">Versie</th><td>Alle endpoints beginnen met <code>/v1</code>. Een wijziging die bestaande koppelingen breekt, komt onder <code>/v2</code>.</td></tr>
+          <tr><th scope="row">Responstijd</th><td>Een aanroep met adres duurt meestal 2–6 seconden, omdat de API meerdere registers raadpleegt. Een berekening zonder adres duurt minder dan 50 ms. Neem een time-out van minimaal 20 seconden.</td></tr>
+          <tr><th scope="row">Caching</th><td>Antwoorden mogen 1 uur worden bewaard (<code>Cache-Control: max-age=3600</code>). CBS-cijfers en 3D BAG worden aan de serverkant 24 uur bewaard.</td></tr>
+          <tr><th scope="row">Gebruik</th><td>Redelijk gebruik: geen bulkbevragingen van grote adreslijsten. Wil je veel adressen verwerken, neem dan contact op met de beheerder.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" id="woning">
+      <h2>4. Woninggegevens</h2>
+      <div class="endpoint"><span class="methode get">GET</span>/v1/woning</div>
+      <p>Geeft alle gegevens van de woning op een adres. Er wordt niets berekend; gebruik daarvoor <a href="#berekening">/v1/berekening</a>.</p>
+      <div class="tabel"><table>
+        <thead><tr><th>Parameter</th><th>Type</th><th>Omschrijving</th></tr></thead>
+        <tbody>
+          <tr><td><code>postcode</code><span class="verplicht">verplicht</span></td><td>tekst</td><td>Postcode, met of zonder spatie: <code>7311KZ</code> of <code>7311 KZ</code>.</td></tr>
+          <tr><td><code>huisnummer</code><span class="verplicht">verplicht</span></td><td>getal</td><td>Huisnummer zonder toevoeging.</td></tr>
+          <tr><td><code>toevoeging</code></td><td>tekst</td><td>Huisletter en/of toevoeging, bijvoorbeeld <code>A</code>, <code>2</code> of <code>BIS</code>. Nodig als er meerdere adressen op het huisnummer zijn (anders volgt foutcode <code>409</code> met een lijst keuzes).</td></tr>
+          <tr><td><code>waarde</code></td><td>ja/nee</td><td><code>nee</code> slaat de schatting van de woningwaarde over. Dat maakt de aanroep ongeveer 1 seconde sneller. Standaard: <code>ja</code>.</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Voorbeeld</h3>
+      <p class="noot">De aanroep gebruikt het kantooradres van het Kadaster, dat je zelf kunt proberen. Het antwoord hieronder is een <strong>fictief voorbeeld van een woonhuis</strong>; adres en codes zijn verzonnen.</p>
+      <pre><code data-basis>GET {BASIS}/v1/woning?postcode=7311KZ&amp;huisnummer=110</code></pre>
+      <pre><code>{
+  "adres": {
+    "weergavenaam": "Voorbeeldstraat 12, 1234AB Voorbeeldstad",
+    "straat": "Voorbeeldstraat", "huisnummer": 12, "toevoeging": null,
+    "postcode": "1234AB", "woonplaats": "Voorbeeldstad",
+    "gemeente": { "code": "0999", "naam": "Voorbeeldstad" },
+    "wijk": { "code": "WK099901", "naam": "Centrum" },
+    "buurt": { "code": "BU09990101", "naam": "Oude Dorp" },
+    "coordinaten": { "lat": 52.1234, "lon": 5.4321 },
+    "bag_ids": { "verblijfsobject": "0999010000…", "nummeraanduiding": "0999200000…", "pand": "0999100000…" }
+  },
+  "woning": {
+    "bouwjaar": 1923,
+    "woonoppervlakte_m2": 129,
+    "gebruiksdoel": "woonfunctie",
+    "woningtype": { "code": "vrijstaand", "naam": "Vrijstaande woning", "aangrenzende_panden": 0, "adressen_in_pand": 1 },
+    "rekentype": "vrijstaand",
+    "aantal_panden": 1
+  },
+  "geometrie_3d": { "grondvlak_m2": 89, "dak_schuin_m2": 85, "dak_plat_m2": 27, "buitengevel_m2": 208, "dak_type": "slanted" },
+  "oppervlakten_maatregelen": {
+    "glasLeef": 19, "glasSlaap": 19, "dak": 85, "spouw": 171, "kruip": 89,
+    "bron": "3d_bag",
+    "toelichting": "glas ≈ 18% van de gevel (helft leef, helft slaap), spouwmuur = gevel − glas, kruipruimte = grondvlak, dak = schuin dakvlak"
+  },
+  "aanwezigheid": { "glasLeef": "waarschijnlijk niet aanwezig", "dak": "waarschijnlijk niet aanwezig", … },
+  "energielabel": { "indicatie": "G", "bron": "bouwjaar", "toelichting": "Geen geregistreerd label; controleer op ep-online.nl." },
+  "woningwaarde": {
+    "schatting": 618000, "laag": 525000, "hoog": 711000,
+    "opbouw": {
+      "gemiddelde_woz": 408000, "niveau": "buurt", "gebied": "Oude Dorp",
+      "cbs_jaargang": 2024, "woz_peildatum": "2023-01-01",
+      "prijsindex_factor": 1.222, "prijsindex_tot": "2026MM10",
+      "oppervlakte_factor": 1.24, "oppervlakte_factor_begrensd": false,
+      "woonoppervlakte_m2": 129, "mediaan_woonoppervlakte_omgeving_m2": 95, "woningen_in_omgeving": 226
+    },
+    "toelichting": "Rekenkundige schatting, geen taxatie en niet bruikbaar als onderpandwaarde."
+  },
+  "links": { "woz_waardeloket": "https://www.wozwaardeloket.nl/?locatie=…", "ep_online": "…", "bag_viewer": "…" },
+  "meldingen": [ { "type": "waarschuwing", "tekst": "Bouwjaar vóór 1920: …" } ],
+  "disclaimer": "Indicatie, geen offerte, advies of taxatie. …",
+  "bronnen": [ "Kadaster – BAG, via PDOK (CC0)", … ]
+}</code></pre>
+
+      <h3 id="woning-velden">Velden in het antwoord</h3>
+      <div class="tabel"><table>
+        <thead><tr><th>Veld</th><th>Omschrijving</th></tr></thead>
+        <tbody>
+          <tr><td><code>adres.bag_ids</code></td><td>Identificaties uit de BAG van verblijfsobject, nummeraanduiding en pand. Hiermee kun je zelf verder zoeken in de BAG.</td></tr>
+          <tr><td><code>woning.woonoppervlakte_m2</code></td><td>Gebruiksoppervlakte uit de BAG.</td></tr>
+          <tr><td><code>woning.woningtype.code</code></td><td><code>vrijstaand</code> · <code>hoek</code> (hoekwoning of 2-onder-1-kap) · <code>tussen</code> · <code>appartement</code>. Afgeleid uit de pandvorm: het aantal buurpanden waarmee het pand een muur deelt, en het aantal adressen in het pand.</td></tr>
+          <tr><td><code>woning.rekentype</code></td><td>Het woningtype dat de berekening gebruikt. Bij een appartement is dit <code>hoek</code>, omdat het rekenmodel voor grondgebonden woningen is gemaakt.</td></tr>
+          <tr><td><code>geometrie_3d</code></td><td>Oppervlakten van het hele pand volgens 3D BAG. Is <code>null</code> als 3D BAG niet bereikbaar is.</td></tr>
+          <tr><td><code>oppervlakten_maatregelen</code></td><td>m² per maatregel. <code>bron</code> is <code>3d_bag</code> (afgeleid uit de woning) of <code>standaard_woningtype</code> (gemiddelde, bijvoorbeeld bij een appartement of een pand zonder woonfunctie).</td></tr>
+          <tr><td><code>aanwezigheid</code></td><td>Per maatregel: <code>waarschijnlijk aanwezig</code> of <code>waarschijnlijk niet aanwezig</code>, op basis van het bouwjaar.</td></tr>
+          <tr><td><code>energielabel.indicatie</code></td><td>Labelletter G t/m A op basis van het bouwjaar. Dit is géén geregistreerd label.</td></tr>
+          <tr><td><code>woningwaarde</code></td><td>Schatting met <code>laag</code>/<code>hoog</code> (±15%) en de opbouw van de berekening. Is <code>null</code> bij een pand zonder woonfunctie of als CBS niet bereikbaar is.</td></tr>
+          <tr><td><code>meldingen[]</code></td><td>Lijst van <code>{type, tekst}</code>, met <code>type</code> <code>info</code> of <code>waarschuwing</code>. Toon de waarschuwingen aan de gebruiker.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" id="berekening">
+      <h2>5. Berekening via een adres (GET)</h2>
+      <div class="endpoint"><span class="methode get">GET</span>/v1/berekening</div>
+      <p>Haalt de woninggegevens op en rekent direct alle maatregelen door. Bouwjaar, woningtype, m² per maatregel, label-indicatie en woningwaarde komen uit <a href="#woning">/v1/woning</a>. Op basis van het bouwjaar staan maatregelen die waarschijnlijk al aanwezig zijn uit. Elke parameter hieronder overschrijft de opgehaalde waarde. Zonder <code>postcode</code> rekent de API met de standaardwaarden.</p>
+      <pre><code data-basis>GET {BASIS}/v1/berekening?postcode=7311KZ&amp;huisnummer=110&amp;bewoners=3&amp;gas=1800&amp;stroom=3200&amp;zon_aantal=10&amp;wp_type=hybride</code></pre>
+
+      <h3 id="berekening-parameters">Alle parameters</h3>
+      <div class="tabel"><table>
+        <thead><tr><th>Parameter</th><th>Standaard</th><th>Omschrijving</th></tr></thead>
+        <tbody>
+          <tr><td colspan="3"><strong>Adres</strong></td></tr>
+          <tr><td><code>postcode</code>, <code>huisnummer</code>, <code>toevoeging</code></td><td>–</td><td>Zie <a href="#woning">/v1/woning</a>. Optioneel.</td></tr>
+          <tr><td colspan="3"><strong>Woning</strong></td></tr>
+          <tr><td><code>type</code></td><td>uit adres, anders <code>hoek</code></td><td><code>tussen</code> · <code>hoek</code> · <code>geschakeld</code> · <code>vrijstaand</code></td></tr>
+          <tr><td><code>bouwjaar</code></td><td>uit adres, anders 1965</td><td>Bepaalt welke maatregelen standaard aan staan.</td></tr>
+          <tr><td><code>label</code></td><td>uit bouwjaar, anders E</td><td>Huidig energielabel G t/m A.</td></tr>
+          <tr><td><code>waarde</code></td><td>schatting, anders 400000</td><td>Woningwaarde in euro.</td></tr>
+          <tr><td colspan="3"><strong>Verbruik</strong></td></tr>
+          <tr><td><code>bewoners</code></td><td>3</td><td>Aantal bewoners (1 t/m 6). Bepaalt het gas voor warm water (80 m³ p.p.) en het gemiddelde verbruik als je geen verbruik meegeeft.</td></tr>
+          <tr><td><code>stroom</code></td><td>gemiddelde</td><td>Stroomverbruik per jaar in kWh.</td></tr>
+          <tr><td><code>gas</code></td><td>gemiddelde</td><td>Gasverbruik per jaar in m³.</td></tr>
+          <tr><td><code>prijs_stroom</code>, <code>prijs_gas</code></td><td>0.3949 / 1.3872</td><td>Tarief per kWh en per m³, inclusief btw.</td></tr>
+          <tr><td colspan="3"><strong>Maatregelen</strong> (aan/uit: <code>ja</code>/<code>nee</code>)</td></tr>
+          <tr><td><code>glasLeef</code>, <code>glasSlaap</code>, <code>dak</code>, <code>spouw</code>, <code>kruip</code></td><td>uit bouwjaar</td><td>Isolatiemaatregel aan of uit.</td></tr>
+          <tr><td><code>glasLeef_m2</code>, <code>glasSlaap_m2</code>, <code>dak_m2</code>, <code>spouw_m2</code>, <code>kruip_m2</code></td><td>uit 3D BAG</td><td>Oppervlakte in m².</td></tr>
+          <tr><td><code>kruip_uitvoering</code></td><td><code>bodem</code></td><td><code>bodem</code> (EPS-parels) of <code>vloer</code> (PIF onderzijde vloer).</td></tr>
+          <tr><td><code>wp</code></td><td>ja</td><td>Warmtepomp aan of uit.</td></tr>
+          <tr><td><code>wp_type</code></td><td><code>hybride</code></td><td><code>hybride</code> of <code>elektrisch</code>.</td></tr>
+          <tr><td><code>wp_vermogen</code></td><td><code>auto</code></td><td><code>auto</code>, <code>6</code>, <code>9</code> of <code>12</code> (kW). Boven 12 kW: op aanvraag.</td></tr>
+          <tr><td><code>zon</code></td><td>ja</td><td>Zonnepanelen aan of uit.</td></tr>
+          <tr><td><code>zon_aantal</code></td><td>12</td><td>Aantal panelen (4 t/m 30).</td></tr>
+          <tr><td><code>zon_omvormer</code></td><td><code>string</code></td><td><code>string</code> of <code>micro</code>.</td></tr>
+          <tr><td colspan="3"><strong>Financiering</strong></td></tr>
+          <tr><td><code>rente</code></td><td>4</td><td>Rente hypotheek of krediet in % per jaar.</td></tr>
+          <tr><td><code>looptijd</code></td><td>360</td><td>Looptijd in maanden.</td></tr>
+          <tr><td><code>warmtefonds</code></td><td>ja</td><td>Deels financieren via het Nationaal Warmtefonds.</td></tr>
+          <tr><td><code>warmtefonds_max</code>, <code>warmtefonds_rente</code>, <code>warmtefonds_looptijd</code></td><td>27000 / 0 / 240</td><td>Maximum bedrag, rente in % en looptijd in maanden.</td></tr>
+          <tr><td><code>subsidie_aftrekken</code></td><td>nee</td><td><code>ja</code>: alleen het bedrag na subsidie financieren.</td></tr>
+          <tr><td colspan="3"><strong>Zonnestroom</strong></td></tr>
+          <tr><td><code>saldering</code></td><td>nee</td><td>Salderingsregeling toepassen (stopt per 1 januari 2027).</td></tr>
+          <tr><td><code>eigen_verbruik</code></td><td>30</td><td>% zonnestroom dat direct zelf wordt verbruikt (zonder saldering).</td></tr>
+          <tr><td><code>terugleververgoeding</code></td><td>0.0696</td><td>Vergoeding per teruggeleverde kWh.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" id="berekening-post">
+      <h2>6. Berekening met eigen invoer (POST)</h2>
+      <div class="endpoint"><span class="methode post">POST</span>/v1/berekening</div>
+      <p>Voor koppelingen die alle invoer zelf aanleveren. De body is JSON; alle velden zijn optioneel. Velden die je weglaat krijgen de standaardwaarde. Geef je <code>adres</code> mee, dan haalt de API eerst de woninggegevens op en vult jouw invoer die aan of overschrijft ze.</p>
+      <pre><code>{
+  "adres":        { "postcode": "1234AB", "huisnummer": 12, "toevoeging": null },
+  "woning":       { "type": "vrijstaand", "bouwjaar": 1923, "label": "G", "waarde": 618000 },
+  "verbruik":     { "bewoners": 3, "stroom_kwh": 3200, "gas_m3": 1800, "prijs_stroom": 0.30, "prijs_gas": 1.35 },
+  "maatregelen": {
+    "glasLeef":  { "aan": true,  "m2": 19 },
+    "glasSlaap": { "aan": true,  "m2": 19 },
+    "dak":       { "aan": true,  "m2": 85 },
+    "spouw":     { "aan": false },
+    "kruip":     { "aan": true,  "m2": 89, "uitvoering": "bodem" },
+    "wp":        { "aan": true,  "type": "hybride", "vermogen": "auto" },
+    "zon":       { "aan": true,  "aantal": 10, "omvormer": "string" }
+  },
+  "financiering": {
+    "rente_pct": 4, "looptijd_mnd": 360, "subsidie_aftrekken": false,
+    "warmtefonds": { "aan": true, "max": 27000, "rente_pct": 0, "looptijd_mnd": 240 }
+  },
+  "instellingen": {
+    "tapwater_m3_pp": 80, "cop": 4.5, "kwh_per_m3": 9.6,
+    "wp_per_paneel": 430, "opbrengst_kwh_per_wp": 0.8,
+    "saldering": false, "eigen_verbruik_pct": 30, "terugleververgoeding": 0.0696,
+    "waardestijging_pct": 107
+  }
+}</code></pre>
+    </section>
+
+    <section class="panel" id="berekening-antwoord">
+      <h2>7. Antwoord van de berekening</h2>
+      <p>Beide varianten van <code>/v1/berekening</code> geven hetzelfde antwoord: <code>{ woning, berekening, disclaimer, bronnen }</code>. <code>woning</code> is het antwoord van <a href="#woning">/v1/woning</a>, of <code>null</code> zonder adres.</p>
+      <p class="noot">Voorbeeld: aanroep zonder adres, dus met de standaardwaarden (hoekwoning, bouwjaar 1965, label E, € 400.000, 3 bewoners).</p>
+      <pre><code>"berekening": {
+  "invoer": { … de volledige invoer waarmee is gerekend, inclusief standaardwaarden … },
+  "maatregelen": [
+    {
+      "id": "kruip", "naam": "Bodemisolatie kruipruimte", "oppervlakte_m2": 40,
+      "investering": 2511.46, "subsidie": 240, "netto_investering": 2271.46,
+      "gasbesparing_m3_jaar": 189, "besparing_per_maand": 21.85, "maandlast_aandeel": 10.9,
+      "waarschuwingen": []
+    },
+    { "id": "wp", "naam": "Hybride warmtepomp 6 kW", "vermogen_kw": 6, "extra_stroom_kwh_jaar": 468, … },
+    { "id": "zon", "naam": "12 zonnepanelen (stringomvormer)", "aantal_panelen": 12, "opbrengst_kwh_jaar": 4128, … }
+  ],
+  "totalen": {
+    "investering": 37786.92, "subsidie": 6204, "netto_investering": 31582.92,
+    "subsidie_regel": "2 of meer maatregelen: volledige ISDE",
+    "besparing_per_maand": 176.91, "maandlast_financiering": 164,
+    "netto_voordeel_per_maand": 12.91, "terugverdientijd_jaar": 14.9
+  },
+  "financiering": {
+    "te_financieren": 37786.92,
+    "warmtefonds":          { "bedrag": 27000,    "rente_pct": 0, "looptijd_mnd": 240, "maandlast": 112.5 },
+    "hypotheek_of_krediet": { "bedrag": 10786.92, "rente_pct": 4, "looptijd_mnd": 360, "maandlast": 51.5 }
+  },
+  "energie":      { "kosten_nu_per_maand": 288.58, "kosten_na_per_maand": 111.67, "toelichting": "variabele kosten, excl. vastrecht" },
+  "energielabel": { "huidig": "E", "indicatie_na": "A" },
+  "woningwaarde": { "nu": 400000, "indicatieve_stijging": 40432, "na_verduurzaming": 440432 },
+  "advies":       { "warmtepomp": { "berekende_warmtevraag_kw": 5.29, "advies_kw": 6 }, "aantal_zonnepanelen": 12 },
+  "meldingen":    [ { "type": "info", "tekst": "…" } ]
+}</code></pre>
+      <div class="tabel"><table>
+        <thead><tr><th>Veld</th><th>Omschrijving</th></tr></thead>
+        <tbody>
+          <tr><td><code>maatregelen[].id</code></td><td><code>kruip</code>, <code>spouw</code>, <code>dak</code>, <code>glasSlaap</code>, <code>glasLeef</code>, <code>wp</code>, <code>zon</code>. Alleen maatregelen die aan staan.</td></tr>
+          <tr><td><code>investering</code>, <code>subsidie</code>, <code>netto_investering</code></td><td>Bedragen in euro, incl. btw. De tekst <code>"op aanvraag"</code> als er geen prijs is (warmtepomp boven 12 kW, meer dan 30 panelen). Deze tellen niet mee in de totalen.</td></tr>
+          <tr><td><code>besparing_per_maand</code></td><td>Besparing op de energierekening. Bij de warmtepomp is het extra stroomverbruik er al vanaf getrokken.</td></tr>
+          <tr><td><code>maandlast_aandeel</code></td><td>Aandeel van de maatregel in de totale financieringslast, naar verhouding van de investering.</td></tr>
+          <tr><td><code>totalen.netto_voordeel_per_maand</code></td><td>Besparing min maandlast financiering. Negatief = per maand duurder.</td></tr>
+          <tr><td><code>totalen.terugverdientijd_jaar</code></td><td>Netto investering gedeeld door de besparing per jaar.</td></tr>
+          <tr><td><code>woningwaarde.indicatieve_stijging</code></td><td>Waardestijging = investering × <code>waardestijging_pct</code> (standaard 107%). Een aanname, geen marktgegeven.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" id="uitgangspunten">
+      <h2>8. Uitgangspunten</h2>
+      <div class="endpoint"><span class="methode get">GET</span>/v1/uitgangspunten</div>
+      <p>Geeft alle prijzen (incl. btw), ISDE-subsidiebedragen, besparingspercentages, standaard-m² per woningtype, gemiddeld verbruik per aantal bewoners en de standaardinvoer. Handig om in je eigen toepassing te tonen waarmee is gerekend.</p>
+      <pre><code data-basis>GET {BASIS}/v1/uitgangspunten</code></pre>
+    </section>
+
+    <section class="panel" id="fouten">
+      <h2>9. Foutcodes</h2>
+      <p>Bij een fout krijg je een HTTP-statuscode en een JSON-body <code>{ "fout": { "code": "…", "melding": "…" } }</code>.</p>
+      <div class="tabel"><table>
+        <thead><tr><th>HTTP</th><th>code</th><th>Betekenis en oplossing</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td><code>ongeldige_postcode</code></td><td>Postcode niet in de vorm 1234AB.</td></tr>
+          <tr><td>400</td><td><code>ongeldig_huisnummer</code></td><td>Geen of geen numeriek huisnummer.</td></tr>
+          <tr><td>400</td><td><code>ongeldige_json</code></td><td>De body van een POST is geen geldige JSON.</td></tr>
+          <tr><td>404</td><td><code>adres_niet_gevonden</code></td><td>Het adres bestaat niet in de BAG.</td></tr>
+          <tr><td>404</td><td><code>niet_gevonden</code></td><td>Onbekend endpoint.</td></tr>
+          <tr><td>409</td><td><code>toevoeging_nodig</code></td><td>Meerdere adressen op dit huisnummer. Het veld <code>keuzes</code> bevat de mogelijke adressen met hun <code>toevoeging</code>; stuur de aanroep opnieuw met <code>toevoeging=</code>.</td></tr>
+          <tr><td>502</td><td><code>bron_niet_bereikbaar</code></td><td>Het adresregister (PDOK) reageert niet. Probeer het later opnieuw.</td></tr>
+          <tr><td>500</td><td><code>interne_fout</code></td><td>Onverwachte fout. Meld het adres en het tijdstip bij de beheerder.</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code>HTTP/1.1 409 Conflict
+{
+  "fout": {
+    "code": "toevoeging_nodig",
+    "melding": "Op dit huisnummer zijn meerdere adressen. Geef een toevoeging mee.",
+    "keuzes": [
+      { "adres": "Voorbeeldstraat 21A, 1234AB Voorbeeldstad", "toevoeging": "A" },
+      { "adres": "Voorbeeldstraat 21B, 1234AB Voorbeeldstad", "toevoeging": "B" }
+    ]
+  }
+}</code></pre>
+      <div class="melding info">Kan een onderdeel niet worden opgehaald (bijvoorbeeld 3D BAG of CBS), dan krijg je toch een antwoord met status 200. Het ontbrekende onderdeel is dan <code>null</code> en er staat een waarschuwing in <code>meldingen</code>.</div>
+    </section>
+
+    <section class="panel" id="voorbeelden">
+      <h2>10. Codevoorbeelden</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-tab="js">JavaScript</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="py">Python</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="php">PHP</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="excel">Excel (Power Query)</button>
+      </div>
+      <div class="tabpaneel" data-paneel="js"><pre><code data-basis>const basis = "{BASIS}";
+
+async function woning(postcode, huisnummer, toevoeging = "") {
+  const url = `${basis}/v1/woning?postcode=${encodeURIComponent(postcode)}`
+            + `&amp;huisnummer=${huisnummer}&amp;toevoeging=${encodeURIComponent(toevoeging)}`;
+  const r = await fetch(url);
+  const data = await r.json();
+  if (r.status === 409) return { kiesUit: data.fout.keuzes };   // meerdere toevoegingen
+  if (!r.ok) throw new Error(data.fout.melding);
+  return data;
+}
+
+// Berekening met eigen verbruik
+const r = await fetch(`${basis}/v1/berekening`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    adres: { postcode: "7311KZ", huisnummer: 110 },
+    verbruik: { bewoners: 3, gas_m3: 1800, stroom_kwh: 3200 }
+  })
+});
+const { berekening } = await r.json();
+console.log(berekening.totalen.netto_voordeel_per_maand);</code></pre></div>
+      <div class="tabpaneel" data-paneel="py" hidden><pre><code data-basis>import requests
+
+BASIS = "{BASIS}"
+
+r = requests.get(f"{BASIS}/v1/woning",
+                 params={"postcode": "7311KZ", "huisnummer": 110}, timeout=30)
+r.raise_for_status()
+w = r.json()
+print(w["woning"]["bouwjaar"], w["woning"]["woningtype"]["naam"], w["woningwaarde"]["schatting"])
+
+r = requests.post(f"{BASIS}/v1/berekening", timeout=30, json={
+    "adres": {"postcode": "7311KZ", "huisnummer": 110},
+    "verbruik": {"bewoners": 3, "gas_m3": 1800, "stroom_kwh": 3200},
+    "maatregelen": {"zon": {"aan": False}},
+})
+for m in r.json()["berekening"]["maatregelen"]:
+    print(m["naam"], m["investering"], m["besparing_per_maand"])</code></pre></div>
+      <div class="tabpaneel" data-paneel="php" hidden><pre><code data-basis>&lt;?php
+$basis = "{BASIS}";
+$url = $basis . "/v1/berekening?" . http_build_query([
+    "postcode" =&gt; "7311KZ", "huisnummer" =&gt; 110, "bewoners" =&gt; 3, "gas" =&gt; 1800
+]);
+$data = json_decode(file_get_contents($url), true);
+echo $data["berekening"]["totalen"]["besparing_per_maand"];</code></pre></div>
+      <div class="tabpaneel" data-paneel="excel" hidden>
+        <p>In Excel: <em>Gegevens → Gegevens ophalen → Uit andere bronnen → Leeg query → Geavanceerde editor</em>:</p>
+        <pre><code data-basis>let
+    Bron = Json.Document(Web.Contents("{BASIS}/v1/berekening",
+        [Query = [postcode = "7311KZ", huisnummer = "110", bewoners = "3"]])),
+    Maatregelen = Table.FromRecords(Bron[berekening][maatregelen])
+in
+    Maatregelen</code></pre></div>
+    </section>
+
+    <section class="panel" id="rekenregels">
+      <h2>11. Rekenregels in het kort</h2>
+      <ul>
+        <li><strong>Gasbesparing:</strong> per isolatiemaatregel een percentage van het resterende gas voor verwarming (kruipruimte 15%, spouw 25%, dak 35%, glas slaap 20%, glas leef 25%), cumulatief toegepast. Het gas voor warm water (80 m³ per bewoner) telt niet mee.</li>
+        <li><strong>Warmtepomp:</strong> een hybride warmtepomp bespaart 70% van de resterende warmtevraag, een elektrische 100% plus het warm water. Het extra stroomverbruik (m³ × 9,6 kWh ÷ COP 4,5) gaat van de besparing af. Advies vermogen: warmtevraag × 9,6 ÷ 1.600 uur → 6, 9 of 12 kW.</li>
+        <li><strong>Zonnepanelen:</strong> opbrengst = aantal × 430 Wp × 0,8 kWh/Wp. Zonder saldering levert 30% eigen verbruik de stroomprijs op en de rest de terugleververgoeding.</li>
+        <li><strong>Subsidie (ISDE):</strong> bedrag per m² bij 2 of meer maatregelen, 50% bij 1 maatregel, met een minimale oppervlakte. Warmtepomp: vast bedrag per vermogen.</li>
+        <li><strong>Financiering:</strong> annuïtair. Eerst Warmtefonds tot het maximum, de rest via hypotheek of krediet.</li>
+        <li><strong>Woningwaarde:</strong> gemiddelde WOZ-waarde van de buurt × CBS-prijsindex sinds de WOZ-peildatum × (eigen woonoppervlakte ÷ mediaan in de omgeving)<sup>0,7</sup>, begrensd tussen 0,6 en 1,6.</li>
+        <li><strong>Energielabel na:</strong> huidig label plus punten per maatregel (isolatie 1, warmtepomp 2, 12+ zonnepanelen 2), maximaal A.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="bronnen">
+      <h2>12. Bronnen en licenties</h2>
+      <div class="tabel"><table>
+        <thead><tr><th>Bron</th><th>Licentie</th><th>Naamsvermelding</th></tr></thead>
+        <tbody>
+          <tr><td>Kadaster – BAG, via PDOK</td><td>CC0</td><td>Niet verplicht</td></tr>
+          <tr><td>PDOK Locatieserver</td><td>CC0</td><td>Niet verplicht</td></tr>
+          <tr><td>3D BAG (TU Delft / 3DGI)</td><td>CC BY 4.0</td><td><strong>Verplicht:</strong> “© 3DBAG by tudelft3d and 3DGI”</td></tr>
+          <tr><td>CBS – Kerncijfers wijken en buurten, Prijsindex bestaande koopwoningen</td><td>CC BY 4.0</td><td><strong>Verplicht:</strong> “Bron: CBS”</td></tr>
+        </tbody>
+      </table></div>
+      <div class="melding warn">Toon je gegevens uit deze API in je eigen toepassing, vermeld dan de bronnen uit het veld <code>bronnen</code> in je toepassing.</div>
+    </section>
+
+    <section class="panel" id="voorwaarden">
+      <h2>13. Disclaimer en privacy</h2>
+      <div class="melding warn"><strong>Indicatie, geen advies.</strong> Prijzen, subsidies, besparingen, energielabel en woningwaarde zijn schattingen op basis van gemiddelden en open data. De woningwaarde is geen taxatie en niet bruikbaar als onderpandwaarde. Gebruik je de uitkomsten richting consumenten, neem dan het veld <code>disclaimer</code> over en laat duidelijk zien dat het om een indicatie gaat.</div>
+      <ul>
+        <li>De API slaat geen adressen of berekeningen op. De hostingpartij kan technische logs bijhouden, zoals IP-adres en URL.</li>
+        <li>Adressen worden doorgestuurd naar PDOK, 3D BAG en CBS om de gegevens op te halen.</li>
+        <li>Stuur geen namen, e-mailadressen of andere persoonsgegevens mee; de API heeft er geen velden voor.</li>
+        <li>Prijzen en subsidies zijn een momentopname; zie <a href="#uitgangspunten">/v1/uitgangspunten</a> voor de waarden die nu gelden.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="hosten">
+      <h2>14. Zelf hosten (voor de beheerder)</h2>
+      <p>De broncode staat in de map <code>api/</code> van de repository. Er zijn geen extra pakketten nodig; de code draait op elk platform met de standaard <code>fetch</code>-API.</p>
+      <div class="tabel"><table>
+        <thead><tr><th>Platform</th><th>Stappen</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare Workers</td><td><code>cd api</code> → <code>npx wrangler login</code> → <code>npx wrangler deploy</code>. Koppel daarna eventueel een eigen domein (bijv. <code>api.jouwdomein.nl</code>) via het Cloudflare-dashboard.</td></tr>
+          <tr><td>Node 18+ (eigen server, Render, Railway, Fly.io)</td><td><code>cd api</code> → <code>PORT=8080 node dev-server.mjs</code>.</td></tr>
+          <tr><td>Deno Deploy</td><td>Entrypoint: <code>api/src/worker.js</code> met <code>Deno.serve(worker.fetch)</code>.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Testen: <code>cd api &amp;&amp; npm test</code>. De tests controleren het rekenmodel met de Excel-case en de endpoints.</p>
+      <div class="melding info">Het rekenmodel staat zowel in <code>index.html</code> (de rekentool) als in <code>api/src/rekenmodel.js</code>. Pas prijzen en subsidies altijd in beide bestanden aan, zodat de rekentool en de API hetzelfde uitrekenen.</div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <p>API-handleiding duurzaam wonen · versie 1.0 · Bronnen: Kadaster (BAG), PDOK, © 3DBAG by tudelft3d and 3DGI, Bron: CBS · <a href="./">Naar de rekentool</a></p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var basis = "https://api.jouwdomein.nl";
+  var origineel = [];
+  document.querySelectorAll("code[data-basis]").forEach(function(c){ origineel.push([c, c.innerHTML]); });
+  function zetBasis(){
+    var v = document.getElementById("basisUrl").value.trim().replace(/\/+$/, "");
+    if (v) basis = v;
+    var esc = basis.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+    origineel.forEach(function(p){ p[0].innerHTML = p[1].split("{BASIS}").join(esc); });
+  }
+  document.getElementById("basisZet").addEventListener("click", zetBasis);
+  document.getElementById("basisUrl").addEventListener("change", zetBasis);
+  zetBasis();
+
+  // kopieerknoppen
+  document.querySelectorAll("pre").forEach(function(pre){
+    if (pre.id === "resultaat") return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "kopieer"; b.textContent = "Kopieer";
+    b.addEventListener("click", function(){
+      var t = pre.querySelector("code").innerText;
+      var klaar = function(){ b.textContent = "Gekopieerd"; setTimeout(function(){ b.textContent = "Kopieer"; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(klaar, function(){});
+    });
+    pre.appendChild(b);
+  });
+
+  // tabs
+  var tabs = document.querySelectorAll(".tabs button");
+  tabs.forEach(function(t){
+    t.addEventListener("click", function(){
+      tabs.forEach(function(x){ x.setAttribute("aria-selected", x === t ? "true" : "false"); });
+      document.querySelectorAll(".tabpaneel").forEach(function(p){ p.hidden = p.dataset.paneel !== t.dataset.tab; });
+    });
+  });
+
+  // probeer het
+  document.getElementById("probeerForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var out = document.querySelector("#resultaat code");
+    if (/jouwdomein/.test(basis)) { out.textContent = "Vul eerst het echte adres van de API in bij ‘Adres van de API’."; return; }
+    var url = basis + "/v1/" + document.getElementById("pEp").value + "?postcode=" + encodeURIComponent(document.getElementById("pPc").value) + "&huisnummer=" + encodeURIComponent(document.getElementById("pHn").value);
+    out.textContent = "GET " + url + "\n\nBezig…";
+    fetch(url).then(function(r){ return r.text().then(function(t){ out.textContent = "HTTP " + r.status + "\n\n" + t; }); })
+      .catch(function(){ out.textContent = "De API is niet bereikbaar op " + basis + ". Controleer het adres."; });
+  });
+})();
+</script>
+</body>
+</html>

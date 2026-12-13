@@ -1,0 +1,13 @@
+{
+  "name": "rekentool-duurzaamwonen-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API rekentool duurzaam wonen: woninggegevens uit open data en de verduurzamingsberekening",
+  "scripts": {
+    "start": "node dev-server.mjs",
+    "test": "node test/api.test.mjs",
+    "deploy": "npx wrangler deploy"
+  },
+  "engines": { "node": ">=18" }
+}

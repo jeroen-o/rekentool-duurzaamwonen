@@ -31,6 +31,22 @@ Externe verzoeken: alleen de bovenstaande bronnen plus Google Fonts.
 
 Openen: `index.html` in de browser, of embedden in Google Sites (printen gaat via `window.open()`, geen localStorage).
 
+## API
+
+In de map `api/` staat een eigen API met dezelfde woninggegevens en hetzelfde rekenmodel als de rekentool. Hij heeft geen afhankelijkheden en geen API-sleutels nodig.
+
+| Endpoint | Wat |
+|---|---|
+| `GET /v1/woning?postcode=&huisnummer=&toevoeging=` | Adres, BAG, woningtype, m² per maatregel (3D BAG), label-indicatie, geschatte woningwaarde |
+| `GET /v1/berekening?postcode=&huisnummer=&…` | Woninggegevens + volledige berekening; elke parameter overschrijft de opgehaalde waarde |
+| `POST /v1/berekening` | Berekening met eigen JSON-invoer (adres optioneel) |
+| `GET /v1/uitgangspunten` | Prijzen, subsidies, standaardwaarden |
+
+- **Handleiding voor gebruikers:** `api-handleiding.html` (op GitHub Pages: `https://jeroen-o.github.io/rekentool-duurzaamwonen/api-handleiding.html`). Vul daar bovenaan het adres in waarop de API draait.
+- **Hosten:** standaard `fetch`-handler (`api/src/worker.js`). Cloudflare Workers: `cd api && npx wrangler deploy`. Node 18+: `node api/dev-server.mjs` (poort via `PORT`). Werkt ook op Deno/Bun.
+- **Testen:** `cd api && npm test` (`OFFLINE=1` slaat de tests met externe bronnen over).
+- Het rekenmodel staat in `api/src/rekenmodel.js`. Pas je prijzen of subsidies aan in `index.html`, pas ze dan ook daar aan.
+
 ## Bron
 
 Omgezet vanuit de Excel *Rekentool duurzaam maatregelen Particulieren (V extern)*. Uitkomsten zijn gecontroleerd tegen de Excel: investering, subsidie en financieringslast komen overeen (afrondingsverschil < € 1).
