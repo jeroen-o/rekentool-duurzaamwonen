@@ -157,8 +157,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
         <div class="hint" id="labelHint">Te controleren op ep-online.nl</div></div>
       <div class="veld"><label for="waarde">Indicatieve woningwaarde</label>
         <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="waarde" data-fmt="0" value="400.000"></div></div>
-      <div class="veld"><label for="bewoners">Aantal bewoners</label>
-        <input type="text" inputmode="numeric" id="bewoners" value="3"></div>
+      <div class="veld" style="grid-column:1/-1" id="waardeInfo"></div>
     </div>
   </div>
 
@@ -166,13 +165,23 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
   <div class="kaart">
     <h2><span class="nr">3</span>Energieverbruik en tarieven</h2>
     <div class="rij">
+      <div class="veld"><label for="bewoners">Aantal bewoners</label>
+        <select id="bewoners">
+          <option value="1">1 persoon</option>
+          <option value="2">2 personen</option>
+          <option value="3" selected>3 personen</option>
+          <option value="4">4 personen</option>
+          <option value="5">5 personen</option>
+          <option value="6">6 of meer personen</option>
+        </select></div>
+      <div class="veld"><label>&nbsp;</label><div class="hint" id="gemHint" style="margin-top:8px"></div></div>
       <div class="veld"><label for="stroom">Stroomverbruik per jaar</label>
         <div class="eenheid"><input type="text" inputmode="numeric" id="stroom" data-fmt="0" value="3.500"><span>kWh</span></div></div>
       <div class="veld"><label for="gas">Gasverbruik per jaar</label>
         <div class="eenheid"><input type="text" inputmode="numeric" id="gas" data-fmt="0" value="1.500"><span>m³</span></div></div>
       <div class="veld" style="grid-column:1/-1">
-        <button type="button" class="knop sec klein" id="gemiddeld">Gebruik gemiddeld verbruik bij dit aantal bewoners</button>
-        <div class="hint">Gemiddelden: 1 pers. 1.800 kWh / 1.100 m³ · 2 pers. 2.700 / 1.200 · 3 pers. 3.500 / 1.500 · 4 pers. 4.500 / 1.700 · 5+ pers. 5.000 / 1.900 (bron: Gaslicht.com, 2023)</div>
+        <button type="button" class="knop sec klein" id="gemiddeld" style="display:none">Gebruik weer het gemiddelde verbruik</button>
+        <div class="hint">Zolang je het verbruik niet zelf invult, vult de tool het gemiddelde verbruik bij het aantal bewoners in (bron: Gaslicht.com, 2023). Vul bij voorkeur het werkelijke verbruik van de jaarafrekening in.</div>
       </div>
       <div class="veld"><label for="pStroom">Stroomprijs per kWh</label>
         <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="pStroom" data-fmt="4" value="0,3949"></div></div>
@@ -269,7 +278,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
       <p><strong>Let op: dit is een indicatie, geen offerte of advies.</strong> Prijzen, besparingen, subsidies en het energielabel zijn schattingen op basis van gemiddelden. Aan deze uitkomsten kunnen geen rechten worden ontleend.</p>
       <p>Het energielabel is puur indicatief en geldt alleen als alle gekozen maatregelen worden uitgevoerd. Het definitieve label wordt bepaald door een onafhankelijk EPA-adviseur.</p>
       <p>Subsidie (ISDE): controleer de actuele bedragen en voorwaarden op rvo.nl/isde. Warmtefonds: de rente en het maximum hangen af van inkomen en voorwaarden; zie warmtefonds.nl.</p>
-      <p>Woningwaarde: indicatieve schatting, geen taxatie.</p>
+      <p>Woningwaarde: rekenkundige schatting op basis van de gemiddelde WOZ-waarde in de buurt (CBS), de prijsindex en de woonoppervlakte. Geen taxatie en niet bruikbaar als onderpandwaarde.</p>
     </div>
   </div>
 </section>
@@ -653,7 +662,7 @@ function huisLabel(d){ return String(d.huis_nlt || d.huisnummer || ""); }
 function zoekAdres(pc, hn){
   var q = "postcode:"+pc+" and huisnummer:"+hn;
   var url = BRON.loc+"?q="+encodeURIComponent(q)+"&fq=type:adres&rows=50"+
-    "&fl=weergavenaam,straatnaam,huisnummer,huisletter,huisnummertoevoeging,huis_nlt,postcode,woonplaatsnaam,gemeentecode,gemeentenaam,centroide_ll,adresseerbaarobject_id,nummeraanduiding_id";
+    "&fl=weergavenaam,straatnaam,huisnummer,huisletter,huisnummertoevoeging,huis_nlt,postcode,woonplaatsnaam,gemeentecode,gemeentenaam,buurtcode,buurtnaam,wijkcode,wijknaam,centroide_ll,adresseerbaarobject_id,nummeraanduiding_id";
   return haalJSON(url).then(function(j){ return (j.response && j.response.docs) || []; });
 }
 function haalVbo(id){
@@ -726,6 +735,88 @@ function labelUitBouwjaar(bj){
   if(!bj) return null;
   var pnt = bj<=1945?0 : bj<=1964?1 : bj<=1974?3 : bj<=1987?4 : bj<=1999?5 : 6;
   return LABELS[pnt];
+}
+
+
+/* =====================================================================
+   WONINGWAARDE — schatting (geen taxatie):
+   gemiddelde WOZ-waarde van de buurt (CBS, via PDOK)
+   × prijsindex bestaande koopwoningen (CBS) van WOZ-peildatum tot nu
+   × correctie voor woonoppervlakte t.o.v. de woningen in de omgeving (BAG).
+   ===================================================================== */
+var WAARDE = { elasticiteit:0.7, minFactor:0.6, maxFactor:1.6, marge:0.15, jaren:[2025,2024,2023,2022] };
+var CBS_INDEX = "https://opendata.cbs.nl/ODataApi/odata/85773NED/TypedDataSet";
+function wbFilter(veld, code){
+  return encodeURIComponent('<Filter><PropertyIsEqualTo><PropertyName>'+veld+'</PropertyName><Literal>'+code+'</Literal></PropertyIsEqualTo></Filter>');
+}
+function gemWoz(niveau, veld, code){
+  // probeer de meest recente jaargang die een (openbaar) gemiddelde heeft
+  var jaren=WAARDE.jaren.slice();
+  function volgende(){
+    if(!jaren.length) return Promise.resolve(null);
+    var j=jaren.shift();
+    var url="https://service.pdok.nl/cbs/wijkenbuurten/"+j+"/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeName="+niveau+"&outputFormat=application/json&count=1&filter="+wbFilter(veld,code);
+    return haalJSON(url, 9000).then(function(r){
+      var f=(r.features||[])[0], w=f&&f.properties&&f.properties.gemiddeldeWoningwaarde;
+      if(w>0) return {waarde:w*1000, jaar:j, naam:f.properties.buurtnaam||f.properties.wijknaam||f.properties.gemeentenaam||code};
+      return volgende();
+    }).catch(volgende);
+  }
+  return volgende();
+}
+function prijsIndex(){
+  var url=CBS_INDEX+"?$format=json&$select=Perioden,PrijsindexVerkoopprijzen_1&$filter="+encodeURIComponent("substringof('MM',Perioden)");
+  return haalJSON(url, 12000).then(function(j){
+    var m={}, laatste=null;
+    (j.value||[]).forEach(function(r){ if(r.PrijsindexVerkoopprijzen_1>0){ m[r.Perioden]=r.PrijsindexVerkoopprijzen_1; laatste=r.Perioden; } });
+    return {reeks:m, laatste:laatste};
+  });
+}
+function omgevingM2(lat, lon){
+  var d=0.0015;
+  var url=BRON.wfs+"?service=WFS&version=2.0.0&request=GetFeature&typeName=bag:verblijfsobject&outputFormat=application/json&srsName=EPSG:4326&count=1000&propertyName=oppervlakte,gebruiksdoel&bbox="+
+    (lat-d)+","+(lon-d)+","+(lat+d)+","+(lon+d)+",EPSG:4326";
+  return haalJSON(url, 12000).then(function(j){
+    var w=(j.features||[]).filter(function(f){ return /woonfunctie/.test(String(f.properties.gebruiksdoel)) && f.properties.oppervlakte>15 && f.properties.oppervlakte<1000; })
+      .map(function(f){ return f.properties.oppervlakte; }).sort(function(a,b){return a-b;});
+    if(w.length<10) return null;
+    return {mediaan:w[Math.floor(w.length/2)], n:w.length};
+  });
+}
+var MAANDEN=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+function periodeTekst(p){ var m=/^(\d{4})MM(\d{2})$/.exec(p||""); return m? MAANDEN[+m[2]-1]+" "+m[1] : p; }
+
+var waardeHandmatig=false;
+function schatWaarde(d, eigenM2, lat, lon){
+  var vak=document.getElementById("waardeInfo");
+  vak.innerHTML='<div class="melding info">Woningwaarde schatten…</div>';
+  var woz = gemWoz("buurten","buurtcode",d.buurtcode).then(function(r){
+      if(r){ r.niveau="buurt"; return r; }
+      return gemWoz("wijken","wijkcode",d.wijkcode).then(function(r2){
+        if(r2){ r2.niveau="wijk"; return r2; }
+        return gemWoz("gemeenten","gemeentecode","GM"+String(d.gemeentecode||"").padStart(4,"0")).then(function(r3){ if(r3) r3.niveau="gemeente"; return r3; });
+      });
+    });
+  return Promise.all([woz, prijsIndex().catch(function(){return null;}), (lat!=null?omgevingM2(lat,lon):Promise.resolve(null)).catch(function(){return null;})])
+  .then(function(x){
+    var w=x[0], idx=x[1], om=x[2];
+    if(!w){ vak.innerHTML='<div class="melding warn">Geen gemiddelde WOZ-waarde gevonden voor deze buurt; vul de woningwaarde handmatig in.</div>'; return; }
+    var peil=(w.jaar-1)+"MM01", fIdx=1, idxTxt="geen indexering (prijsindex niet bereikbaar)";
+    if(idx && idx.reeks[peil] && idx.laatste){ fIdx=idx.reeks[idx.laatste]/idx.reeks[peil]; idxTxt="× "+fmt(fIdx,3)+" prijsontwikkeling van 1 januari "+(w.jaar-1)+" tot "+periodeTekst(idx.laatste)+" (CBS)"; }
+    var fOpp=1, oppTxt="geen correctie voor oppervlakte";
+    if(om && eigenM2>0){
+      fOpp=Math.max(WAARDE.minFactor, Math.min(WAARDE.maxFactor, Math.pow(eigenM2/om.mediaan, WAARDE.elasticiteit)));
+      var begr=(fOpp===WAARDE.minFactor||fOpp===WAARDE.maxFactor);
+      oppTxt="× "+fmt(fOpp,2)+(begr?" (begrensd)":"")+" voor "+fmt(eigenM2,0)+" m² t.o.v. "+fmt(om.mediaan,0)+" m² (mediaan van "+om.n+" woningen in de omgeving, BAG)";
+    }
+    var s=Math.round(w.waarde*fIdx*fOpp/1000)*1000, lo=Math.round(s*(1-WAARDE.marge)/1000)*1000, hi=Math.round(s*(1+WAARDE.marge)/1000)*1000;
+    if(!waardeHandmatig){ document.getElementById("waarde").value=fmt(s,0); bereken(); }
+    vak.innerHTML='<div class="melding info"><strong>Geschatte woningwaarde: '+eur(s)+'</strong> (bandbreedte '+eur(lo)+' – '+eur(hi)+')'+
+      (waardeHandmatig?'<br>Niet ingevuld omdat je de woningwaarde zelf hebt aangepast. <button type="button" class="knop sec klein" id="waardeNeem">Neem schatting over</button>':'')+
+      '<div class="hint" style="margin-top:4px">Gemiddelde WOZ-waarde '+w.niveau+' '+esc(w.naam)+': '+eur(w.waarde)+' (CBS '+w.jaar+', peildatum 1 januari '+(w.jaar-1)+') '+idxTxt+' '+oppTxt+'. Indicatie, geen taxatie; de WOZ-waarde van het adres zelf staat in het WOZ-waardeloket.</div></div>';
+    var b=document.getElementById("waardeNeem");
+    if(b) b.addEventListener("click", function(){ document.getElementById("waarde").value=fmt(s,0); waardeHandmatig=false; bereken(); schatWaarde(d,eigenM2,lat,lon); });
+  });
 }
 
 var labelHandmatig=false;
@@ -827,6 +918,9 @@ function toonResultaat(r){
     '</div><div class="hint">Bronnen: Kadaster (BAG) via PDOK en 3D BAG (TU Delft). Het woningtype is afgeleid uit de pandvorm en kan afwijken; pas het zo nodig aan.</div>';
   toonInfo(html);
   bereken();
+  var m=/POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll||"");
+  if(!(v.gebruiksdoel && !/woonfunctie/.test(v.gebruiksdoel))) schatWaarde(d, v.oppervlakte, m?+m[2]:null, m?+m[1]:null);
+  else document.getElementById("waardeInfo").innerHTML="";
 }
 
 document.getElementById("adresForm").addEventListener("submit", function(e){
@@ -852,6 +946,7 @@ document.getElementById("adresForm").addEventListener("submit", function(e){
   });
 });
 document.getElementById("label").addEventListener("change", function(){ labelHandmatig=true; });
+document.getElementById("waarde").addEventListener("input", function(){ waardeHandmatig=true; });
 
 /* ---------- Init ---------- */
 bouwMaatregelen();
@@ -872,12 +967,20 @@ document.addEventListener("change", function(e){
   bereken();
 });
 document.addEventListener("blur", function(e){ if(e.target.matches && e.target.matches("input[data-fmt]")){ formatteer(e.target); } }, true);
-document.getElementById("gemiddeld").addEventListener("click", function(){
+var verbruikHandmatig=false;
+function zetGemiddeld(){
   var b=Math.min(5,Math.max(1,Math.round(val("bewoners"))));
+  document.getElementById("gemHint").textContent="Gemiddeld: "+fmt(CFG.gemiddeld[b][0],0)+" kWh en "+fmt(CFG.gemiddeld[b][1],0)+" m³ per jaar";
+  if(verbruikHandmatig) return;
   document.getElementById("stroom").value=fmt(CFG.gemiddeld[b][0],0);
   document.getElementById("gas").value=fmt(CFG.gemiddeld[b][1],0);
-  bereken();
+}
+["stroom","gas"].forEach(function(id){ document.getElementById(id).addEventListener("input", function(){ verbruikHandmatig=true; document.getElementById("gemiddeld").style.display=""; }); });
+document.getElementById("bewoners").addEventListener("change", function(){ zetGemiddeld(); bereken(); });
+document.getElementById("gemiddeld").addEventListener("click", function(){
+  verbruikHandmatig=false; this.style.display="none"; zetGemiddeld(); bereken();
 });
+zetGemiddeld();
 document.getElementById("print").addEventListener("click", printRapport);
 bereken();
 })();

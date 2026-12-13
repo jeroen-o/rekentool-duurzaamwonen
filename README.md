@@ -12,8 +12,18 @@ Na invoer van postcode + huisnummer (+ toevoeging) haalt de browser zelf open da
 | Woonoppervlakte, gebruiksdoel, gekoppeld pand | BAG (OGC API, PDOK) |
 | Bouwjaar, aantal adressen in pand, buurpanden → woningtype | BAG WFS (PDOK) |
 | Oppervlakte dak (schuin/plat), buitengevel, grondvlak | 3D BAG (TU Delft) |
+| Gemiddelde WOZ-waarde buurt | CBS via PDOK |
+| Prijsindex bestaande koopwoningen | CBS OData (85773NED) |
 
 Afgeleid: woningtype (0 aangrenzende panden = vrijstaand, 1 = hoek/2-onder-1-kap, 2+ = tussen, 3+ adressen = appartement), m² per maatregel (glas ≈ 18% van de gevel, spouw = gevel − glas, kruipruimte = grondvlak, dak = schuin dakvlak) en een indicatief label op basis van bouwjaar.
+
+### Woningwaarde (schatting)
+
+Gemiddelde WOZ-waarde van de buurt (CBS Kerncijfers wijken en buurten via PDOK; terugval op wijk of gemeente) × CBS-prijsindex bestaande koopwoningen van WOZ-peildatum tot de laatste maand × correctie voor woonoppervlakte t.o.v. de mediaan van de woningen in de omgeving (BAG; elasticiteit 0,7, begrensd tussen 0,6 en 1,6). Getoond met een bandbreedte van ±15%. Rekenkundige indicatie, geen taxatie. Wordt niet ingevuld als de gebruiker de waarde zelf heeft aangepast.
+
+### Verbruik
+
+Keuzelijst aantal bewoners (1 t/m 6+); zolang het verbruik niet handmatig is ingevuld, wordt het gemiddelde verbruik (Gaslicht.com, 2023) ingevuld.
 
 Niet automatisch op te halen vanuit de browser (geen open API met CORS): **energielabel** (EP-Online vereist een API-sleutel) en **WOZ-waarde**. Hiervoor staan links in de tool.
 
