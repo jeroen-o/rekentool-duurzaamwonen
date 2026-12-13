@@ -1,6 +1,23 @@
 # Rekentool duurzaam wonen
 
-Standalone rekentool (één HTML-bestand, geen build-step, geen externe API's) die per verduurzamingsmaatregel een indicatie geeft van investering, ISDE-subsidie, energiebesparing, maandlasten (hypotheek/krediet + Nationaal Warmtefonds), indicatief energielabel en woningwaarde. Huisstijl: Positief Wonen.
+Standalone rekentool (één HTML-bestand, geen build-step) die per verduurzamingsmaatregel een indicatie geeft van investering, ISDE-subsidie, energiebesparing, maandlasten (hypotheek/krediet + Nationaal Warmtefonds), indicatief energielabel en woningwaarde. Huisstijl: in de stijl van PandWise (kleuren en lettertypen; geen naam of logo).
+
+## Adres opzoeken
+
+Na invoer van postcode + huisnummer (+ toevoeging) haalt de browser zelf open data op; er wordt niets opgeslagen en er is geen API-sleutel nodig:
+
+| Gegeven | Bron |
+|---|---|
+| Adres, coördinaat | PDOK Locatieserver |
+| Woonoppervlakte, gebruiksdoel, gekoppeld pand | BAG (OGC API, PDOK) |
+| Bouwjaar, aantal adressen in pand, buurpanden → woningtype | BAG WFS (PDOK) |
+| Oppervlakte dak (schuin/plat), buitengevel, grondvlak | 3D BAG (TU Delft) |
+
+Afgeleid: woningtype (0 aangrenzende panden = vrijstaand, 1 = hoek/2-onder-1-kap, 2+ = tussen, 3+ adressen = appartement), m² per maatregel (glas ≈ 18% van de gevel, spouw = gevel − glas, kruipruimte = grondvlak, dak = schuin dakvlak) en een indicatief label op basis van bouwjaar.
+
+Niet automatisch op te halen vanuit de browser (geen open API met CORS): **energielabel** (EP-Online vereist een API-sleutel) en **WOZ-waarde**. Hiervoor staan links in de tool.
+
+Externe verzoeken: alleen de bovenstaande bronnen plus Google Fonts.
 
 Openen: `index.html` in de browser, of embedden in Google Sites (printen gaat via `window.open()`, geen localStorage).
 
