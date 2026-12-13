@@ -26,6 +26,9 @@ header{background:linear-gradient(135deg,#003057 0%,#0A4A80 100%);color:#fff}
 .logo svg{height:54px;width:auto;display:block}
 header h1{font-family:var(--head);font-size:28px;margin:0;font-weight:800;letter-spacing:-.01em;line-height:1.1}
 header p{margin:6px 0 0;font-size:14px;opacity:.85}
+.hwrap > div{flex:1 1 420px;min-width:0}
+.apiknop{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);color:#fff;text-decoration:none;font:700 14px var(--head)}
+.apiknop:hover{background:rgba(255,255,255,.12)}
 main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
 @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .kaart{background:var(--wit);border:1px solid var(--rand);border-radius:var(--radius);padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
@@ -120,6 +123,7 @@ footer a{color:var(--primary-2);font-weight:600}
       <h1>Rekentool duurzaam wonen</h1>
       <p>Vul een adres in: de woninggegevens komen uit de openbare registers (BAG en 3D BAG). Daarna zie je per maatregel de investering, subsidie, besparing en maandlasten.</p>
     </div>
+    <a class="apiknop" href="api-handleiding.html">API &amp; handleiding →</a>
   </div>
 </header>
 
