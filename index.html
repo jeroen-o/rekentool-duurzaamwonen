@@ -109,6 +109,22 @@ tfoot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:0}
 .links a{font-size:13px;font-weight:600;color:var(--primary-2)}
 .eyebrow{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--tekst-l)}
+.api{background:var(--wit);border:1px solid var(--rand);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow);font-size:13px;color:var(--tekst)}
+.api h2{font-family:var(--head);font-size:17px;font-weight:800;color:var(--primary);margin:0 0 4px}
+.api > p{margin:0 0 12px;color:var(--tekst-l)}
+.api details{border-top:1px solid var(--rand);padding:10px 0}
+.api summary{cursor:pointer;font-weight:700;color:var(--primary);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.api summary .wat{font-weight:400;color:var(--tekst-l);font-size:12px}
+.api dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;margin:10px 0 0}
+@media (max-width:560px){.api dl{grid-template-columns:1fr}.api dt{margin-top:6px}}
+.api dt{font-weight:600;color:var(--tekst-l)}
+.api dd{margin:0;min-width:0}
+.api code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--bg);border:1px solid var(--rand);border-radius:4px;padding:1px 5px;word-break:break-all}
+.api pre{margin:0;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--bg);border:1px solid var(--rand);border-radius:6px;padding:8px 10px}
+.api a{color:var(--primary-2);font-weight:600}
+.api table{font-size:12px;margin-top:4px}
+.api th,.api td{text-align:left;white-space:normal;padding:4px 6px}
+.api thead th{background:var(--bg);color:var(--tekst);font-weight:700}
 </style>
 </head>
 <body>
@@ -283,12 +299,109 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
   </div>
 </section>
 </main>
-<footer>Rekentool duurzaam wonen · prijzen incl. btw · versie <span id="versie"></span></footer>
+<footer>
+  <section class="api" id="api">
+    <h2>Gebruikte API's en databronnen</h2>
+    <p>Na het invullen van een adres vraagt je browser de onderstaande openbare API's rechtstreeks op. Je hebt geen account of API-sleutel nodig en er wordt niets opgeslagen. Alle voorbeelden gebruiken het adres Hofstraat 110, 7311 KZ Apeldoorn (Kadaster).</p>
+
+    <details>
+      <summary>1. PDOK Locatieserver <span class="wat">postcode + huisnummer → adres en identificaties</span></summary>
+      <dl>
+        <dt>Beheerder</dt><dd>PDOK (Kadaster / ministerie van BZK)</dd>
+        <dt>Endpoint</dt><dd><code>GET https://api.pdok.nl/bzk/locatieserver/search/v3_1/free</code></dd>
+        <dt>Parameters</dt><dd><code>q=postcode:7311KZ and huisnummer:110</code> · <code>fq=type:adres</code> · <code>rows=50</code> · <code>fl=</code> (velden)</dd>
+        <dt>Gebruikte velden</dt><dd><code>weergavenaam</code>, <code>huis_nlt</code> (huisnummer + toevoeging), <code>centroide_ll</code> (lengte- en breedtegraad), <code>adresseerbaarobject_id</code>, <code>nummeraanduiding_id</code>, <code>buurtcode</code>, <code>wijkcode</code>, <code>gemeentecode</code></dd>
+        <dt>Voorbeeld</dt><dd><pre>https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=postcode:7311KZ%20and%20huisnummer:110&amp;fq=type:adres&amp;rows=1</pre></dd>
+        <dt>Antwoord (ingekort)</dt><dd><pre>{"response":{"docs":[{"weergavenaam":"Hofstraat 110, 7311KZ Apeldoorn",
+ "adresseerbaarobject_id":"0200010000090244","centroide_ll":"POINT(5.96… 52.21…)",
+ "buurtcode":"BU02000101", …}]}}</pre></dd>
+        <dt>Licentie</dt><dd>CC0 (publiek domein)</dd>
+        <dt>Documentatie</dt><dd><a href="https://www.pdok.nl/pdok-locatieserver" target="_blank" rel="noopener">PDOK Locatieserver ↗</a> · <a href="https://api.pdok.nl/bzk/locatieserver/search/v3_1/ui/" target="_blank" rel="noopener">interactieve API-documentatie ↗</a></dd>
+      </dl>
+    </details>
+
+    <details>
+      <summary>2. BAG – verblijfsobject en pand (OGC API) <span class="wat">woonoppervlakte, gebruiksdoel, gekoppelde panden</span></summary>
+      <dl>
+        <dt>Beheerder</dt><dd>Kadaster, Basisregistratie Adressen en Gebouwen (BAG), via PDOK</dd>
+        <dt>Endpoint</dt><dd><code>GET https://api.pdok.nl/kadaster/bag/ogc/v2/collections/verblijfsobject/items</code></dd>
+        <dt>Parameters</dt><dd><code>identificatie=</code> (het <code>adresseerbaarobject_id</code> uit stap 1) · <code>f=json</code></dd>
+        <dt>Gebruikte velden</dt><dd><code>oppervlakte</code> (gebruiksoppervlakte in m²), <code>gebruiksdoel</code>, <code>pand.href</code> (link naar het pand; daaruit volgt de pand-<code>identificatie</code>)</dd>
+        <dt>Voorbeeld</dt><dd><pre>https://api.pdok.nl/kadaster/bag/ogc/v2/collections/verblijfsobject/items?identificatie=0200010000090244&amp;f=json</pre></dd>
+        <dt>Licentie</dt><dd>CC0 (publiek domein)</dd>
+        <dt>Documentatie</dt><dd><a href="https://api.pdok.nl/kadaster/bag/ogc/v2" target="_blank" rel="noopener">BAG OGC API ↗</a></dd>
+      </dl>
+    </details>
+
+    <details>
+      <summary>3. BAG – panden in de omgeving (WFS) <span class="wat">bouwjaar, aantal adressen, pandvorm → woningtype; woonoppervlakte in de omgeving</span></summary>
+      <dl>
+        <dt>Beheerder</dt><dd>Kadaster (BAG), via PDOK</dd>
+        <dt>Endpoint</dt><dd><code>GET https://service.pdok.nl/lv/bag/wfs/v2_0</code></dd>
+        <dt>Parameters</dt><dd><code>service=WFS&amp;version=2.0.0&amp;request=GetFeature</code> · <code>typeName=bag:pand</code> of <code>bag:verblijfsobject</code> · <code>outputFormat=application/json</code> · <code>srsName=EPSG:4326</code> · <code>bbox=</code> (± 65 m rond het adres voor panden, ± 170 m voor woonoppervlakten)</dd>
+        <dt>Gebruikte velden</dt><dd><code>bag:pand</code>: <code>identificatie</code>, <code>bouwjaar</code>, <code>aantal_verblijfsobjecten</code> en de geometrie. Panden die met minstens twee hoekpunten binnen 0,5 m van een buurpand liggen, delen een muur. 0 buren = vrijstaand, 1 = hoek/2-onder-1-kap, 2 of meer = tussenwoning, 3 of meer adressen in het pand = appartement.<br><code>bag:verblijfsobject</code>: <code>oppervlakte</code>, <code>gebruiksdoel</code>; de mediaan van de woningen in de omgeving gebruikt de tool voor de woningwaarde.</dd>
+        <dt>Voorbeeld</dt><dd><pre>https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeName=bag:pand&amp;outputFormat=application/json&amp;srsName=EPSG:4326&amp;count=300&amp;bbox=52.2105,5.9670,52.2117,5.9682,EPSG:4326</pre></dd>
+        <dt>Licentie</dt><dd>CC0 (publiek domein)</dd>
+        <dt>Documentatie</dt><dd><a href="https://service.pdok.nl/lv/bag/wfs/v2_0?request=GetCapabilities&amp;service=WFS" target="_blank" rel="noopener">BAG WFS – GetCapabilities ↗</a></dd>
+      </dl>
+    </details>
+
+    <details>
+      <summary>4. 3D BAG <span class="wat">oppervlakte dak (schuin en plat), buitengevel en grondvlak</span></summary>
+      <dl>
+        <dt>Beheerder</dt><dd>3DGI / TU Delft, op basis van BAG en AHN</dd>
+        <dt>Endpoint</dt><dd><code>GET https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.{pand-identificatie}</code></dd>
+        <dt>Gebruikte velden</dt><dd><code>b3_opp_dak_schuin</code>, <code>b3_opp_dak_plat</code>, <code>b3_opp_buitenmuur</code>, <code>b3_opp_grond</code> (alle in m²). De tool rekent ze om naar m² per maatregel: glas ≈ 18% van de buitengevel, verdeeld over leef- en slaapruimtes; spouwmuur = gevel min glas; kruipruimte = grondvlak; dakisolatie = schuin dakvlak.</dd>
+        <dt>Voorbeeld</dt><dd><pre>https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.0200100000001088</pre></dd>
+        <dt>Licentie</dt><dd>CC BY 4.0, met naamsvermelding: © 3DBAG by tudelft3d and 3DGI</dd>
+        <dt>Documentatie</dt><dd><a href="https://docs.3dbag.nl" target="_blank" rel="noopener">docs.3dbag.nl ↗</a></dd>
+      </dl>
+    </details>
+
+    <details>
+      <summary>5. CBS Kerncijfers wijken en buurten <span class="wat">gemiddelde WOZ-waarde van de buurt</span></summary>
+      <dl>
+        <dt>Beheerder</dt><dd>Centraal Bureau voor de Statistiek (CBS), via PDOK</dd>
+        <dt>Endpoint</dt><dd><code>GET https://service.pdok.nl/cbs/wijkenbuurten/{jaar}/wfs/v1_0</code></dd>
+        <dt>Parameters</dt><dd><code>typeName=buurten</code> (anders <code>wijken</code> of <code>gemeenten</code>) · <code>filter=</code> op <code>buurtcode</code> uit stap 1 · <code>outputFormat=application/json</code>. De tool begint bij de nieuwste jaargang en neemt de eerste met een openbaar gemiddelde.</dd>
+        <dt>Gebruikte velden</dt><dd><code>gemiddeldeWoningwaarde</code> (× € 1.000; leeg of negatief als het cijfer geheim is, bijvoorbeeld in een buurt met weinig woningen; WOZ-peildatum 1 januari van het jaar ervoor), <code>buurtnaam</code></dd>
+        <dt>Voorbeeld</dt><dd><pre>https://service.pdok.nl/cbs/wijkenbuurten/2024/wfs/v1_0?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeName=buurten&amp;outputFormat=application/json&amp;count=1&amp;filter=&lt;Filter&gt;&lt;PropertyIsEqualTo&gt;&lt;PropertyName&gt;buurtcode&lt;/PropertyName&gt;&lt;Literal&gt;BU02000101&lt;/Literal&gt;&lt;/PropertyIsEqualTo&gt;&lt;/Filter&gt;</pre></dd>
+        <dt>Licentie</dt><dd>CC BY 4.0, bron: CBS</dd>
+        <dt>Documentatie</dt><dd><a href="https://www.pdok.nl/introductie/-/article/cbs-wijken-en-buurten" target="_blank" rel="noopener">PDOK – CBS Wijken en Buurten ↗</a></dd>
+      </dl>
+    </details>
+
+    <details>
+      <summary>6. CBS Prijsindex bestaande koopwoningen <span class="wat">prijsontwikkeling vanaf de WOZ-peildatum</span></summary>
+      <dl>
+        <dt>Beheerder</dt><dd>CBS en Kadaster</dd>
+        <dt>Endpoint</dt><dd><code>GET https://opendata.cbs.nl/ODataApi/odata/85773NED/TypedDataSet</code></dd>
+        <dt>Parameters</dt><dd><code>$format=json</code> · <code>$select=Perioden,PrijsindexVerkoopprijzen_1</code> · <code>$filter=substringof('MM',Perioden)</code> (maandcijfers)</dd>
+        <dt>Gebruikte velden</dt><dd><code>Perioden</code> (bijv. <code>2026MM10</code>), <code>PrijsindexVerkoopprijzen_1</code> (2020 = 100). Factor = index van de laatste maand ÷ index van januari van het peiljaar.</dd>
+        <dt>Voorbeeld</dt><dd><pre>https://opendata.cbs.nl/ODataApi/odata/85773NED/TypedDataSet?$format=json&amp;$select=Perioden,PrijsindexVerkoopprijzen_1&amp;$filter=substringof('MM',Perioden)</pre></dd>
+        <dt>Licentie</dt><dd>CC BY 4.0, bron: CBS</dd>
+        <dt>Documentatie</dt><dd><a href="https://opendata.cbs.nl/statline/#/CBS/nl/dataset/85773NED/table" target="_blank" rel="noopener">CBS StatLine 85773NED ↗</a></dd>
+      </dl>
+    </details>
+
+    <details>
+      <summary>Niet als API opgevraagd <span class="wat">alleen als link</span></summary>
+      <table>
+        <thead><tr><th>Gegeven</th><th>Bron</th><th>Waarom niet automatisch</th></tr></thead>
+        <tbody>
+          <tr><td>Geregistreerd energielabel</td><td><a href="https://www.ep-online.nl" target="_blank" rel="noopener">EP-Online (RVO) ↗</a></td><td>De API vraagt een persoonlijke API-sleutel. Die zou in een openbare webpagina voor iedereen zichtbaar zijn.</td></tr>
+          <tr><td>WOZ-waarde van het adres</td><td><a href="https://www.wozwaardeloket.nl" target="_blank" rel="noopener">WOZ-waardeloket ↗</a></td><td>Er is geen open API die vanuit de browser mag worden opgevraagd.</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </section>
+  <p>Rekentool duurzaam wonen · prijzen incl. btw · versie <span id="versie"></span> · Bronnen: Kadaster (BAG), PDOK, © 3DBAG by tudelft3d and 3DGI, CBS · Lettertypen via Google Fonts</p>
+</footer>
 
 <script>
 (function(){
 "use strict";
-var VERSIE = "1.0 (dec 2026)";
+var VERSIE = "1.1 (dec 2026)";
 
 /* =====================================================================
    CONFIGURATIE — consumentenprijzen incl. btw (afgeleid uit de Excel
