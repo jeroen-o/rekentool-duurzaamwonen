@@ -232,12 +232,25 @@ footer a{color:var(--primary-2);font-weight:600}
       <div class="veld"><label>&nbsp;</label><div class="hint" id="aflosHint" style="margin-top:8px">Gelijke maandlast gedurende de looptijd.</div></div>
       <div class="veld" style="grid-column:1/-1">
         <label><input type="checkbox" id="wfAan" checked style="accent-color:var(--primary)"> Deels financieren via het Nationaal Warmtefonds</label></div>
-      <div class="veld wf"><label for="wfMax">Maximum Warmtefonds</label>
-        <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="wfMax" data-fmt="0" value="27.000"></div></div>
-      <div class="veld wf"><label for="wfRente">Rente Warmtefonds</label>
-        <div class="eenheid"><input type="text" inputmode="decimal" id="wfRente" data-fmt="2" value="0,00"><span>%</span></div></div>
+      <div class="veld wf"><label for="wfInkomen">Verzamelinkomen huishouden</label>
+        <select id="wfInkomen">
+          <option value="hoog" selected>€ 60.000 of meer</option>
+          <option value="laag">Lager dan € 60.000 (0% rente)</option>
+        </select></div>
       <div class="veld wf"><label for="wfLooptijd">Looptijd Warmtefonds</label>
-        <div class="eenheid"><input type="text" inputmode="numeric" id="wfLooptijd" value="240"><span>mnd</span></div></div>
+        <select id="wfLooptijd">
+          <option value="84">7 jaar (84 mnd)</option>
+          <option value="120">10 jaar (120 mnd)</option>
+          <option value="180">15 jaar (180 mnd)</option>
+          <option value="240" selected>20 jaar (240 mnd)</option>
+        </select></div>
+      <div class="veld wf"><label for="wfRente">Rente Warmtefonds (effectief)</label>
+        <div class="eenheid"><input type="text" inputmode="decimal" id="wfRente" data-fmt="2" value="4,77"><span>%</span></div>
+        <div class="hint" id="wfRenteHint"></div></div>
+      <div class="veld wf"><label for="wfMax">Maximum Warmtefonds</label>
+        <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="wfMax" data-fmt="0" value="29.000"></div>
+        <div class="hint">Lenen kan van € 1.000 tot € 29.000; 20 jaar alleen boven € 15.000.</div></div>
+      <div class="veld wf" style="grid-column:1/-1"><div class="hint">Voorwaarden Energiebespaarlening volgens <a href="https://www.warmtefonds.nl/particulieren/actuele-rentetarieven" target="_blank" rel="noopener">warmtefonds.nl ↗</a> (rentetabel 27 november 2026). Vaste rente, annuïtair; 0% alleen bij een verzamelinkomen onder € 60.000, na beoordeling door het Warmtefonds. Sommige gemeenten geven rentekorting: pas de rente dan aan.</div></div>
       <div class="veld" style="grid-column:1/-1">
         <label><input type="checkbox" id="subAftrek" style="accent-color:var(--primary)"> Subsidie in mindering brengen op de financiering</label>
         <div class="hint">Standaard uit: ISDE-subsidie wordt pas na de uitvoering uitgekeerd, dus het brutobedrag wordt gefinancierd.</div></div>
@@ -300,7 +313,7 @@ footer a{color:var(--primary-2);font-weight:600}
     <div class="disclaimer" id="disclaimer">
       <p><strong>Let op: dit is een indicatie, geen offerte of advies.</strong> Prijzen, besparingen, subsidies en het energielabel zijn schattingen op basis van gemiddelden. Aan deze uitkomsten kunnen geen rechten worden ontleend.</p>
       <p>Het energielabel is puur indicatief en geldt alleen als alle gekozen maatregelen worden uitgevoerd. Het definitieve label wordt bepaald door een onafhankelijk EPA-adviseur.</p>
-      <p>Subsidie (ISDE): bedragen 2026 volgens rvo.nl; bij 2 of meer maatregelen (ook isolatie + warmtepomp, binnen 24 maanden) geldt het volle bedrag, anders 50%. Warmtepomp: € 1.025 + € 225 per kW, zonder A+++-bonus; het werkelijke bedrag staat per model in de meldcodelijst. Controleer de actuele bedragen en voorwaarden op rvo.nl/isde. Warmtefonds: de rente en het maximum hangen af van inkomen en voorwaarden; zie warmtefonds.nl.</p>
+      <p>Subsidie (ISDE): bedragen 2026 volgens rvo.nl; bij 2 of meer maatregelen (ook isolatie + warmtepomp, binnen 24 maanden) geldt het volle bedrag, anders 50%. Warmtepomp: € 1.025 + € 225 per kW, zonder A+++-bonus; het werkelijke bedrag staat per model in de meldcodelijst. Controleer de actuele bedragen en voorwaarden op rvo.nl/isde. Warmtefonds: voorwaarden en rentetabel van 27 november 2026 (€ 1.000 – € 29.000; 7, 10, 15 of 20 jaar; 0% alleen bij een verzamelinkomen onder € 60.000). Het Warmtefonds beoordeelt de aanvraag en bepaalt de definitieve rente; zie warmtefonds.nl.</p>
       <p>Woningwaarde: rekenkundige schatting op basis van de gemiddelde WOZ-waarde in de buurt (CBS), de prijsindex en de woonoppervlakte. Geen taxatie en niet bruikbaar als onderpandwaarde.</p>
     </div>
   </div>
@@ -313,7 +326,7 @@ footer a{color:var(--primary-2);font-weight:600}
 <script>
 (function(){
 "use strict";
-var VERSIE = "1.4 (dec 2026)";
+var VERSIE = "1.5 (dec 2026)";
 
 /* =====================================================================
    CONFIGURATIE — consumentenprijzen incl. btw (afgeleid uit de Excel
@@ -359,6 +372,8 @@ var CFG = {
   minUitvoering: { glas:5, dak:40, spouw:40, kruip:40 },
   // punten voor indicatief energielabel
   labelPunten: { glas:1, dak:1, spouw:1, kruip:1, wp:2 },
+  // Nationaal Warmtefonds, Energiebespaarlening (warmtefonds.nl, rentetabel 27-11-2026): effectieve jaarrente per looptijd
+  warmtefonds: { min:1000, max:29000, inkomensgrens:60000, twintigJaarVanaf:15000, rente:{84:4.32, 120:4.32, 180:4.68, 240:4.77}, peildatum:"27 november 2026" },
   gemiddeld: {1:[1800,1100],2:[2700,1200],3:[3500,1500],4:[4500,1700],5:[5000,1900]}
 };
 var LABELS = ["G","F","E","D","C","B","A"];
@@ -558,9 +573,18 @@ function bereken(){
   // Financiering
   var teFin = document.getElementById("subAftrek").checked ? netto : tot.bruto;
   var wfAan=document.getElementById("wfAan").checked;
-  var wfDeel = wfAan ? Math.min(teFin, val("wfMax")) : 0;
+  var WF=CFG.warmtefonds, wfNoot=[];
+  var wfDeel = wfAan ? Math.min(teFin, Math.min(val("wfMax"), WF.max)) : 0;
+  if(wfAan && wfDeel>0 && wfDeel<WF.min){ wfNoot.push("Onder het minimum van "+eur(WF.min)+": niet via het Warmtefonds."); wfDeel=0; }
+  var wfLooptijd = Math.round(val("wfLooptijd"));
+  if(wfAan && wfLooptijd===240 && wfDeel>0 && wfDeel<=WF.twintigJaarVanaf){ wfLooptijd=180; wfNoot.push("20 jaar kan alleen boven "+eur(WF.twintigJaarVanaf)+"; gerekend met 15 jaar."); }
+  var wfLaag = document.getElementById("wfInkomen").value==="laag";
+  var wfTabel = wfLaag ? 0 : WF.rente[wfLooptijd];
+  if(!wfRenteHandmatig) document.getElementById("wfRente").value=fmt(wfTabel,2);
+  document.getElementById("wfRenteHint").textContent = wfRenteHandmatig ? "Eigen invoer (tabel: "+fmt(wfTabel,2)+"%)." : (wfLaag ? "0% bij een verzamelinkomen onder € 60.000." : "Volgens de rentetabel van het Warmtefonds voor "+(wfLooptijd/12)+" jaar.");
+  var wfRenteEff = val("wfRente");
   var hypDeel = teFin-wfDeel;
-  var wfMnd = pmt(val("wfRente")/100, Math.round(val("wfLooptijd")), wfDeel);
+  var wfMnd = wfDeel>0 ? pmt(12*(Math.pow(1+wfRenteEff/100,1/12)-1), wfLooptijd, wfDeel) : 0;   // effectieve jaarrente → maandrente
   var aflosvorm = document.getElementById("aflosvorm").value;
   var hypMnd = maandlast(val("rente")/100, Math.round(val("looptijd")), hypDeel, aflosvorm);
   var lastMnd = wfMnd+hypMnd;
@@ -582,7 +606,7 @@ function bereken(){
   var waarde=val("waarde"), stijging=tot.bruto*val("wsFactor")/100;
   var terugverdien = tot.eur>0 ? netto/tot.eur : NaN;
 
-  var R={rijen:rijen,tot:tot,netto:netto,teFin:teFin,wfAan:wfAan,wfDeel:wfDeel,hypDeel:hypDeel,wfMnd:wfMnd,hypMnd:hypMnd,lastMnd:lastMnd,
+  var R={rijen:rijen,tot:tot,netto:netto,teFin:teFin,wfAan:wfAan,wfDeel:wfDeel,wfLooptijd:wfLooptijd,wfRente:wfRenteEff,wfNoot:wfNoot,hypDeel:hypDeel,wfMnd:wfMnd,hypMnd:hypMnd,lastMnd:lastMnd,
     bespMnd:bespMnd,voordeel:voordeel,huidigJaar:huidigJaar,nieuwJaar:nieuwJaar,huidigLabel:huidigLabel,nieuwLabel:nieuwLabel,
     waarde:waarde,stijging:stijging,terugverdien:terugverdien,opAanvraag:opAanvraag,isdeFactor:isdeFactor,cat:cat,
     gas:gas,gasVerw:gasVerw,tap:tap,stroom:stroom,pS:pS,pG:pG,extraKwh:extraKwh,saldering:document.getElementById("saldering").checked};
@@ -629,7 +653,7 @@ function render(R){
     '<div>Indicatieve subsidie (ISDE)'+(R.tot.sub>0?' <span class="sub">'+(R.isdeFactor===1?"bij 2 of meer maatregelen":"bij 1 maatregel: 50%")+'</span>':'')+'</div><div>'+eur(R.tot.sub)+'</div>'+
     '<div>Netto investering na subsidie</div><div>'+eur(R.netto)+'</div>'+
     '<div class="tot">Te financieren</div><div class="tot">'+eur(R.teFin)+'</div>';
-  if(R.wfAan) f+='<div>Via Warmtefonds ('+fmt(val("wfRente"),2)+'%, '+Math.round(val("wfLooptijd"))+' mnd)</div><div>'+eur(R.wfDeel)+' → '+eur(R.wfMnd)+' p/m</div>';
+  if(R.wfAan) f+='<div>Via Warmtefonds ('+fmt(R.wfRente,2)+'% effectief, '+R.wfLooptijd+' mnd)'+(R.wfNoot.length?'<span class="sub" style="display:block;font-size:11px;color:var(--warn)">'+R.wfNoot.join(" ")+'</span>':'')+'</div><div>'+eur(R.wfDeel)+' → '+eur(R.wfMnd)+' p/m</div>';
   f+='<div>Via hypotheek / krediet ('+fmt(val("rente"),2)+'%, '+Math.round(val("looptijd"))+' mnd, '+AFLOSVORM[document.getElementById("aflosvorm").value]+')</div><div>'+eur(R.hypDeel)+' → '+eur(R.hypMnd)+' p/m</div>'+
     '<div class="tot">Maandlast financiering (bruto)</div><div class="tot">'+eur(R.lastMnd,2)+'</div>'+
     '<div>Terugverdientijd netto investering</div><div>'+(isFinite(R.terugverdien)&&R.terugverdien>0?"± "+fmt(R.terugverdien,1)+" jaar":"–")+'</div>';
@@ -1008,8 +1032,11 @@ document.addEventListener("input", function(e){
   if(e.target.id && e.target.id.indexOf("m_")===0) e.target.dataset.auto="0";
   bereken();
 });
+var wfRenteHandmatig=false;
+document.getElementById("wfRente").addEventListener("input", function(){ wfRenteHandmatig=true; });
 document.addEventListener("change", function(e){
   var id=e.target.id;
+  if(id==="wfInkomen"||id==="wfLooptijd") wfRenteHandmatig=false;
   if(id==="type") zetStandaardM2(false);
   if(id==="bouwjaar") zetStandaardAanwezig();
   if(id==="wfAan") document.querySelectorAll(".wf").forEach(function(el){el.style.display=e.target.checked?"":"none";});

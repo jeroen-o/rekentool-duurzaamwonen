@@ -3,7 +3,7 @@
 import { CFG, STANDAARD, bereken } from "./rekenmodel.js";
 import { woningGegevens, energieTarieven, ApiFout } from "./woning.js";
 
-const VERSIE = "1.3.0";
+const VERSIE = "1.4.0";
 const DISCLAIMER = "Indicatie, geen offerte, advies of taxatie. Prijzen, subsidies (ISDE), besparingen, energielabel en woningwaarde zijn schattingen op basis van gemiddelden en open data. Aan deze uitkomsten kunnen geen rechten worden ontleend.";
 const BRONNEN = [
   "Kadaster – BAG, via PDOK (CC0)",
@@ -64,7 +64,7 @@ function invoerUitQuery(q){
     maatregelen: mt,
     financiering: {
       rente_pct: getal(q.get("rente")), looptijd_mnd: getal(q.get("looptijd")), aflosvorm: q.get("aflosvorm") || undefined, subsidie_aftrekken: bool(q.get("subsidie_aftrekken")),
-      warmtefonds: { aan: bool(q.get("warmtefonds")), max: getal(q.get("warmtefonds_max")), rente_pct: getal(q.get("warmtefonds_rente")), looptijd_mnd: getal(q.get("warmtefonds_looptijd")) }
+      warmtefonds: { aan: bool(q.get("warmtefonds")), inkomen_onder_60000: q.get("warmtefonds_inkomen") ? q.get("warmtefonds_inkomen") === "laag" : undefined, max: getal(q.get("warmtefonds_max")), rente_pct: getal(q.get("warmtefonds_rente")), looptijd_mnd: getal(q.get("warmtefonds_looptijd")) }
     },
     instellingen: { saldering: bool(q.get("saldering")), eigen_verbruik_pct: getal(q.get("eigen_verbruik")), terugleververgoeding: getal(q.get("terugleververgoeding")) }
   };
@@ -122,6 +122,7 @@ export default {
         let tarieven = null; try { tarieven = await energieTarieven(); } catch (e) { /* niet bereikbaar */ }
         return json({ versie: VERSIE, energietarieven: tarieven, prijzen_incl_btw: { isolatie: CFG.prijs, warmtepomp: CFG.wpPrijs, zonnepanelen_string: CFG.zonString, zonnepanelen_micro: CFG.zonMicro },
           subsidie_isde: { isolatie_per_m2_bij_2_of_meer_maatregelen: CFG.isde, warmtepomp_per_kw: CFG.wpSubsidie, regel: "ISDE 2026 (rvo.nl). Bedragen per m² gelden bij 2 of meer maatregelen (isolatie + isolatie of isolatie + warmtepomp, binnen 24 maanden); bij 1 maatregel 50%. Warmtepomp: € 1.025 + € 225 per kW, zonder A+++-bonus." },
+          warmtefonds: CFG.warmtefonds,
           besparing_gas: CFG.besparing, standaard_m2_per_woningtype: CFG.m2, gemiddeld_verbruik_per_bewoners: CFG.gemiddeld,
           standaardinvoer: STANDAARD, disclaimer: DISCLAIMER });
       }

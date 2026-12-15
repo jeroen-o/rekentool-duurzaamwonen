@@ -51,6 +51,10 @@ In de map `api/` staat een eigen API met dezelfde woninggegevens en hetzelfde re
 
 Rente hypotheek/krediet standaard 5%, aflosvorm annuïtair (keuze: annuïtair, lineair, aflossingsvrij), looptijd 5–30 jaar (standaard 30). Bij lineair toont de tool de maandlast van de eerste maand.
 
+## Warmtefonds
+
+Energiebespaarlening volgens warmtefonds.nl (rentetabel 27-11-2026): € 1.000 – € 29.000; looptijd 7, 10, 15 of 20 jaar (20 jaar alleen boven € 15.000); effectieve rente 4,32% (7/10 jaar), 4,68% (15 jaar), 4,77% (20 jaar); 0% bij een verzamelinkomen onder € 60.000 (keuze in de tool, standaard niet). Rente is aanpasbaar voor gemeentelijke rentekorting.
+
 ## Terugleververgoeding
 
 Verplicht veld per klant zodra zonnepanelen aan staan (geen open bron voor een gemiddelde). Zonder waarde toont de rekentool geen uitkomst en is printen uitgeschakeld; de API geeft `400 terugleververgoeding_verplicht`. `0` is toegestaan.
@@ -78,5 +82,5 @@ Omgezet vanuit de Excel *Rekentool duurzaam maatregelen Particulieren (V extern)
 
 ## Aandachtspunten (compliance)
 
-- ISDE-bedragen zijn bijgewerkt naar 2026 (rvo.nl; warmtepomp € 1.025 + € 225/kW). Warmtefonds-voorwaarden (0%, max € 27.000, 240 mnd) komen uit de Excel en moeten periodiek worden geactualiseerd. Energietarieven worden automatisch bij CBS opgehaald.
+- ISDE-bedragen zijn bijgewerkt naar 2026 (rvo.nl; warmtepomp € 1.025 + € 225/kW). Warmtefonds-voorwaarden zijn bijgewerkt naar de rentetabel van 27 november 2026 (warmtefonds.nl) en moeten periodiek worden gecontroleerd. Energietarieven worden automatisch bij CBS opgehaald.
 - Energielabel en woningwaarde (waardestijging = 107% van de investering) zijn indicatief; disclaimers staan in de tool en in het rapport.

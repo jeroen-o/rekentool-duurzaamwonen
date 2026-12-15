@@ -283,7 +283,10 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
           <tr><td><code>aflosvorm</code></td><td>annuitair</td><td><code>annuitair</code> (gelijke maandlast), <code>lineair</code> (maandlast van de eerste maand; daarna dalend) of <code>aflossingsvrij</code> (alleen rente).</td></tr>
           <tr><td><code>looptijd</code></td><td>360</td><td>Looptijd in maanden (de rekentool biedt 5 t/m 30 jaar).</td></tr>
           <tr><td><code>warmtefonds</code></td><td>ja</td><td>Deels financieren via het Nationaal Warmtefonds.</td></tr>
-          <tr><td><code>warmtefonds_max</code>, <code>warmtefonds_rente</code>, <code>warmtefonds_looptijd</code></td><td>27000 / 0 / 240</td><td>Maximum bedrag, rente in % en looptijd in maanden.</td></tr>
+          <tr><td><code>warmtefonds_inkomen</code></td><td>hoog</td><td><code>laag</code>: verzamelinkomen van het huishouden onder € 60.000, dan 0% rente. <code>hoog</code>: rente volgens de rentetabel.</td></tr>
+          <tr><td><code>warmtefonds_looptijd</code></td><td>240</td><td>84, 120, 180 of 240 maanden. 240 alleen bij meer dan € 15.000; daaronder rekent de API met 180.</td></tr>
+          <tr><td><code>warmtefonds_rente</code></td><td>uit rentetabel</td><td>Effectieve jaarrente in %. Laat weg voor de rentetabel van het Warmtefonds (7 en 10 jaar 4,32%, 15 jaar 4,68%, 20 jaar 4,77%; stand 27 november 2026). Geef mee bij een gemeentelijke rentekorting.</td></tr>
+          <tr><td><code>warmtefonds_max</code></td><td>29000</td><td>Maximum leenbedrag (hoogstens € 29.000). Onder € 1.000 gaat er niets via het Warmtefonds.</td></tr>
           <tr><td><code>subsidie_aftrekken</code></td><td>nee</td><td><code>ja</code>: alleen het bedrag na subsidie financieren.</td></tr>
           <tr><td colspan="3"><strong>Zonnestroom</strong></td></tr>
           <tr><td><code>saldering</code></td><td>nee</td><td>Salderingsregeling toepassen (stopt per 1 januari 2027).</td></tr>
@@ -312,7 +315,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
   },
   "financiering": {
     "rente_pct": 5, "looptijd_mnd": 360, "aflosvorm": "annuitair", "subsidie_aftrekken": false,
-    "warmtefonds": { "aan": true, "max": 27000, "rente_pct": 0, "looptijd_mnd": 240 }
+    "warmtefonds": { "aan": true, "inkomen_onder_60000": false, "max": 29000, "looptijd_mnd": 240 }
   },
   "instellingen": {
     "tapwater_m3_pp": 80, "cop": 4.5, "kwh_per_m3": 9.6,
@@ -326,14 +329,14 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
     <section class="panel" id="berekening-antwoord">
       <h2>7. Antwoord van de berekening</h2>
       <p>Beide varianten van <code>/v1/berekening</code> geven hetzelfde antwoord: <code>{ woning, berekening, disclaimer, bronnen }</code>. <code>woning</code> is het antwoord van <a href="#woning">/v1/woning</a>, of <code>null</code> zonder adres.</p>
-      <p class="noot">Voorbeeld: aanroep zonder adres, dus met de standaardwaarden (hoekwoning, bouwjaar 1965, label E, € 400.000, 3 bewoners).</p>
+      <p class="noot">Voorbeeld: aanroep zonder adres, dus met de standaardwaarden (hoekwoning, bouwjaar 1965, label E, € 400.000, 3 bewoners) en <code>terugleververgoeding=0.05</code>.</p>
       <pre><code>"berekening": {
   "invoer": { … de volledige invoer waarmee is gerekend, inclusief standaardwaarden … },
   "maatregelen": [
     {
       "id": "kruip", "naam": "Bodemisolatie kruipruimte", "oppervlakte_m2": 40,
       "investering": 2511.46, "subsidie": 240, "netto_investering": 2271.46,
-      "gasbesparing_m3_jaar": 189, "besparing_per_maand": 23.2, "maandlast_aandeel": 11.33,
+      "gasbesparing_m3_jaar": 189, "besparing_per_maand": 23.2, "maandlast_aandeel": 15.51,
       "waarschuwingen": []
     },
     { "id": "wp", "naam": "Hybride warmtepomp 6 kW", "vermogen_kw": 6, "extra_stroom_kwh_jaar": 468, … },
@@ -342,16 +345,19 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
   "totalen": {
     "investering": 37786.92, "subsidie": 6133, "netto_investering": 31653.92,
     "subsidie_regel": "2 of meer maatregelen: volledige ISDE",
-    "besparing_per_maand": 177.92, "maandlast_financiering": 170.41,
-    "netto_voordeel_per_maand": 7.51, "terugverdientijd_jaar": 14.8
+    "besparing_per_maand": 173.2, "maandlast_financiering": 233.29,
+    "netto_voordeel_per_maand": -60.09, "terugverdientijd_jaar": 15.2
   },
   "financiering": {
     "te_financieren": 37786.92,
-    "warmtefonds":          { "bedrag": 27000,    "rente_pct": 0, "looptijd_mnd": 240, "maandlast": 112.5 },
-    "hypotheek_of_krediet": { "bedrag": 10786.92, "rente_pct": 5, "looptijd_mnd": 360, "aflosvorm": "annuitair", "maandlast": 57.91, "toelichting": "annuïtair" }
+    "warmtefonds": {
+      "bedrag": 29000, "rente_pct": 4.77, "rente_type": "effectieve jaarrente", "looptijd_mnd": 240, "maandlast": 186.12,
+      "rente_bron": "rentetabel Warmtefonds 2026-11-27", "meldingen": []
+    },
+    "hypotheek_of_krediet": { "bedrag": 8786.92, "rente_pct": 5, "looptijd_mnd": 360, "aflosvorm": "annuitair", "maandlast": 47.17, "toelichting": "annuïtair" }
   },
   "energie": {
-    "kosten_nu_per_maand": 266.04, "kosten_na_per_maand": 88.12, "toelichting": "variabele kosten, excl. vastrecht",
+    "kosten_nu_per_maand": 266.04, "kosten_na_per_maand": 92.84, "toelichting": "variabele kosten, excl. vastrecht",
     "tarieven": {
       "periode": "2026MM11", "maand": "november 2026", "stroom_per_kwh": 0.2809, "gas_per_m3": 1.4729,
       "opbouw": { "stroom": { "leveringstarief": 0.17, "energiebelasting": 0.11085 }, "gas": { "leveringstarief": 0.7461, "energiebelasting": 0.7268 } },
@@ -490,7 +496,7 @@ in
         <li><strong>Warmtepomp:</strong> een hybride warmtepomp bespaart 70% van de resterende warmtevraag, een elektrische 100% plus het warm water. Het extra stroomverbruik (m³ × 9,6 kWh ÷ COP 4,5) gaat van de besparing af. Advies vermogen: warmtevraag × 9,6 ÷ 1.600 uur → 6, 9 of 12 kW.</li>
         <li><strong>Zonnepanelen:</strong> opbrengst = aantal × 430 Wp × 0,8 kWh/Wp. Zonder saldering levert 30% eigen verbruik de stroomprijs op en de rest de terugleververgoeding van de klant (verplichte invoer).</li>
         <li><strong>Subsidie (ISDE 2026, <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/isolatiemaatregelen" target="_blank" rel="noopener">rvo.nl ↗</a>):</strong> per m² bij 2 of meer maatregelen (ook isolatie + warmtepomp, binnen 24 maanden): HR++ glas € 50 (3–45 m², alle glas samen), dak € 30 (20–200 m²), spouwmuur € 8 (10–170 m²), bodem € 6 en vloer € 11 (20–130 m²). Bij 1 maatregel 50%. Boven het maximum wordt de subsidie over het maximum berekend. Warmtepomp (lucht-water en hybride): € 1.025 + € 225 per kW, zonder A+++-bonus; het werkelijke bedrag staat per model in de meldcodelijst van RVO.</li>
-        <li><strong>Financiering:</strong> eerst Warmtefonds tot het maximum (annuïtair), de rest via hypotheek of krediet met de gekozen aflosvorm. Lineair: aflossing ÷ looptijd + rente over het volle bedrag (eerste maand). Aflossingsvrij: alleen rente.</li>
+        <li><strong>Financiering:</strong> eerst het Warmtefonds tot het maximum (annuïtair, met de effectieve jaarrente omgerekend naar een maandrente, zoals de rekenvoorbeelden op <a href="https://www.warmtefonds.nl/particulieren/actuele-rentetarieven" target="_blank" rel="noopener">warmtefonds.nl ↗</a>), de rest via hypotheek of krediet met de gekozen aflosvorm. Lineair: aflossing ÷ looptijd + rente over het volle bedrag (eerste maand). Aflossingsvrij: alleen rente.</li>
         <li><strong>Woningwaarde:</strong> gemiddelde WOZ-waarde van de buurt × CBS-prijsindex sinds de WOZ-peildatum × (eigen woonoppervlakte ÷ mediaan in de omgeving)<sup>0,7</sup>, begrensd tussen 0,6 en 1,6.</li>
         <li><strong>Energietarieven:</strong> gemiddeld variabel leveringstarief (contractprijs) + energiebelasting, incl. btw, van de laatst gepubliceerde maand bij <a href="https://www.cbs.nl/nl-nl/cijfers/detail/85592NED" target="_blank" rel="noopener">CBS – Gemiddelde energietarieven voor consumenten ↗</a>. Vaste kosten (vastrecht, netbeheer) en de vermindering energiebelasting tellen niet mee, omdat die niet veranderen door verduurzamen. De waarde wordt 6 uur bewaard.</li>
         <li><strong>Energielabel na:</strong> huidig label plus punten per maatregel (isolatie 1, warmtepomp 2, 12+ zonnepanelen 2), maximaal A.</li>

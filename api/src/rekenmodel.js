@@ -28,6 +28,8 @@ export const CFG = {
   zonString: {4:2952.10,5:3690.12,6:4422.93,7:4833.15,8:5243.36,9:5790.78,10:6336.81,11:7252.92,12:7569.39,13:7897.00,14:8168.96,15:8549.43,16:9114.94,17:9684.62,18:10254.31,19:10823.99,20:11393.68,21:11963.36,22:12533.04,23:13102.73,24:13672.41,25:14242.09,26:14811.78,27:15381.46,28:15951.15,29:16520.83,30:17090.51},
   zonMicro:  {4:4065.10,5:5081.38,6:5936.54,7:6389.64,8:6842.74,9:7295.83,10:8305.43,11:8758.53,12:9211.63,13:9664.72,14:10223.55,15:10676.65,16:11388.35,17:12100.13,18:12811.90,19:13523.67,20:14235.44,21:14947.21,22:15658.99,23:16370.76,24:17082.53,25:17794.30,26:18506.07,27:19217.85,28:19929.62,29:20641.39,30:21353.16},
   // ISDE-subsidie per m² bij 2 of meer maatregelen (bij 1 maatregel: 50%) en minimale oppervlakte
+  // Nationaal Warmtefonds, Energiebespaarlening (warmtefonds.nl, rentetabel 27-11-2026): effectieve jaarrente per looptijd
+  warmtefonds: { min:1000, max:29000, inkomensgrens:60000, twintigJaarVanaf:15000, rente:{84:4.32, 120:4.32, 180:4.68, 240:4.77}, peildatum:"2026-11-27" },
   isde: {
     glas:  {perM2:50, min:3,  max:45},   // HR++ glas; min/max voor alle glas samen
     dak:   {perM2:30, min:20, max:200},
@@ -49,7 +51,7 @@ export const LABELS = ["G","F","E","D","C","B","A"];
 export const STANDAARD = {
   woning: { type:"hoek", bouwjaar:1965, label:"E", waarde:400000 },
   verbruik: { bewoners:3, stroom_kwh:null, gas_m3:null, prijs_stroom:0.2809, prijs_gas:1.4729 },
-  financiering: { rente_pct:5, looptijd_mnd:360, aflosvorm:"annuitair", warmtefonds:{ aan:true, max:27000, rente_pct:0, looptijd_mnd:240 }, subsidie_aftrekken:false },
+  financiering: { rente_pct:5, looptijd_mnd:360, aflosvorm:"annuitair", warmtefonds:{ aan:true, inkomen_onder_60000:false, max:29000, rente_pct:null, looptijd_mnd:240 }, subsidie_aftrekken:false },
   instellingen: { tapwater_m3_pp:80, cop:4.5, kwh_per_m3:9.6, wp_per_paneel:430, opbrengst_kwh_per_wp:0.8,
                   saldering:false, eigen_verbruik_pct:30, terugleververgoeding:null, waardestijging_pct:107 }
 };
@@ -209,8 +211,17 @@ export function bereken(invoer = {}){
 
   const teFin = F.subsidie_aftrekken ? netto : tot.bruto;
   const wf = F.warmtefonds || {};
-  const wfDeel = wf.aan ? Math.min(teFin, wf.max) : 0, hypDeel = teFin-wfDeel;
-  const wfMnd = pmt(wf.rente_pct/100, Math.round(wf.looptijd_mnd), wfDeel);
+  const WF = CFG.warmtefonds, wfMeld = [];
+  let wfDeel = wf.aan ? Math.min(teFin, Math.min(+wf.max || WF.max, WF.max)) : 0;
+  if (wf.aan && wfDeel > 0 && wfDeel < WF.min) { wfMeld.push(`Onder het minimum van € ${WF.min.toLocaleString("nl-NL")}: niet via het Warmtefonds.`); wfDeel = 0; }
+  let wfLooptijd = [84,120,180,240].includes(Math.round(wf.looptijd_mnd)) ? Math.round(wf.looptijd_mnd) : 240;
+  if (Math.round(wf.looptijd_mnd) !== wfLooptijd) wfMeld.push("Looptijd Warmtefonds is 84, 120, 180 of 240 maanden; gerekend met 240.");
+  if (wf.aan && wfLooptijd === 240 && wfDeel > 0 && wfDeel <= WF.twintigJaarVanaf) { wfLooptijd = 180; wfMeld.push(`20 jaar kan alleen boven € ${WF.twintigJaarVanaf.toLocaleString("nl-NL")}; gerekend met 15 jaar.`); }
+  const wfTabel = wf.inkomen_onder_60000 ? 0 : WF.rente[wfLooptijd];
+  const wfEigen = wf.rente_pct !== null && wf.rente_pct !== undefined && isFinite(+wf.rente_pct);
+  const wfRente = wfEigen ? +wf.rente_pct : wfTabel;
+  const wfMnd = wfDeel > 0 ? pmt(12*(Math.pow(1+wfRente/100, 1/12)-1), wfLooptijd, wfDeel) : 0;   // effectieve jaarrente → maandrente
+  const hypDeel = teFin-wfDeel;
   const vorm = AFLOSVORMEN[F.aflosvorm] ? F.aflosvorm : "annuitair";
   const hypMnd = maandlast(F.rente_pct/100, Math.round(F.looptijd_mnd), hypDeel, vorm);
   const lastMnd = wfMnd+hypMnd, bespMnd = tot.eur/12;
@@ -250,7 +261,8 @@ export function bereken(invoer = {}){
     },
     financiering: {
       te_financieren:r2(teFin),
-      warmtefonds:{ bedrag:r2(wfDeel), rente_pct:wf.rente_pct, looptijd_mnd:wf.looptijd_mnd, maandlast:r2(wfMnd) },
+      warmtefonds:{ bedrag:r2(wfDeel), rente_pct:wfRente, rente_type:"effectieve jaarrente", looptijd_mnd:wfLooptijd, maandlast:r2(wfMnd),
+        rente_bron: wfEigen ? "eigen invoer" : wf.inkomen_onder_60000 ? "0% bij verzamelinkomen onder € 60.000" : `rentetabel Warmtefonds ${WF.peildatum}`, meldingen:wfMeld },
       hypotheek_of_krediet:{ bedrag:r2(hypDeel), rente_pct:F.rente_pct, looptijd_mnd:F.looptijd_mnd, aflosvorm:vorm, maandlast:r2(hypMnd), toelichting:AFLOSVORMEN[vorm] }
     },
     energie: { kosten_nu_per_maand:r2(huidigJaar/12), kosten_na_per_maand:r2((huidigJaar-tot.eur)/12), toelichting:"variabele kosten, excl. vastrecht" },

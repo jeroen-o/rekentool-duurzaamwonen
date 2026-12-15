@@ -14,7 +14,7 @@ await t("terugleververgoeding verplicht bij zonnepanelen", async () => {
   const r = await call("/v1/berekening"); assert.equal(r.status, 400); assert.equal(r.body.fout.code, "terugleververgoeding_verplicht");
 });
 await t("Excel-case: investering, subsidie, maandlast", () => {
-  const r = bereken({ woning:{type:"hoek",bouwjaar:1965,label:"E"}, verbruik:{bewoners:4,stroom_kwh:4566,gas_m3:3444,prijs_stroom:0.3949,prijs_gas:1.3872}, maatregelen:{wp:{vermogen:6}}, instellingen:{saldering:true, terugleververgoeding:0.0696}, financiering:{rente_pct:4} });
+  const r = bereken({ woning:{type:"hoek",bouwjaar:1965,label:"E"}, verbruik:{bewoners:4,stroom_kwh:4566,gas_m3:3444,prijs_stroom:0.3949,prijs_gas:1.3872}, maatregelen:{wp:{vermogen:6}}, instellingen:{saldering:true, terugleververgoeding:0.0696}, financiering:{rente_pct:4, warmtefonds:{max:27000, rente_pct:0, looptijd_mnd:240}} });  // voorwaarden uit de Excel
   assert.equal(Math.round(r.totalen.investering), 37787);
   assert.equal(r.totalen.subsidie, 6133); // Excel 6204 met ISDE 2023; 2026: glas € 50/m², warmtepomp 6 kW € 2.375
   assert.equal(r.totalen.maandlast_financiering, 164);
@@ -35,6 +35,14 @@ await t("aflosvormen en ISDE-maximum glas", () => {
   assert.equal(v.maandlast, Math.round(a.bedrag*0.05/12*100)/100);
   const g = bereken({instellingen:TV, maatregelen:{glasLeef:{m2:30},glasSlaap:{m2:30}}}).maatregelen.filter(m => m.id.startsWith("glas"));
   assert.deepEqual(g.map(m => m.subsidie), [1125, 1125]);
+});
+await t("Warmtefonds 2026", () => {
+  const w = f => bereken({ instellingen:TV, financiering:f }).financiering.warmtefonds;
+  const s = w({}); assert.equal(s.bedrag, 29000); assert.equal(s.rente_pct, 4.77); assert.equal(s.maandlast, 186.12); // voorbeeld warmtefonds.nl: € 186,14
+  assert.equal(w({ warmtefonds:{ inkomen_onder_60000:true } }).rente_pct, 0);
+  assert.equal(w({ warmtefonds:{ looptijd_mnd:120 } }).rente_pct, 4.32);
+  const k = bereken({ instellingen:TV, maatregelen:{ wp:{aan:false}, zon:{aan:false}, glasLeef:{aan:false}, glasSlaap:{aan:false} } }).financiering.warmtefonds;
+  assert.equal(k.looptijd_mnd, 180); assert.ok(k.meldingen.length);
 });
 await t("index", async () => { const r = await call("/"); assert.equal(r.status, 200); assert.ok(r.body.endpoints); });
 await t("uitgangspunten", async () => { const r = await call("/v1/uitgangspunten"); assert.equal(r.status, 200); assert.ok(r.body.prijzen_incl_btw.isolatie.glas); });
