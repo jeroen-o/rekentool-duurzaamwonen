@@ -3,7 +3,7 @@
 import { CFG, STANDAARD, bereken } from "./rekenmodel.js";
 import { woningGegevens, energieTarieven, ApiFout } from "./woning.js";
 
-const VERSIE = "1.2.0";
+const VERSIE = "1.3.0";
 const DISCLAIMER = "Indicatie, geen offerte, advies of taxatie. Prijzen, subsidies (ISDE), besparingen, energielabel en woningwaarde zijn schattingen op basis van gemiddelden en open data. Aan deze uitkomsten kunnen geen rechten worden ontleend.";
 const BRONNEN = [
   "Kadaster – BAG, via PDOK (CC0)",
@@ -40,6 +40,7 @@ async function antwoordBerekening(w, invoer){
 }
 function fout(e){
   if (e instanceof ApiFout) return json({ fout: { code: e.code, melding: e.message, ...(e.extra || {}) } }, e.status);
+  if (e && e.status === 400 && e.code) return json({ fout: { code: e.code, melding: e.message } }, 400);
   return json({ fout: { code: "interne_fout", melding: "Er ging iets mis bij het ophalen of berekenen." } }, 500);
 }
 const getal = v => (v === null || v === undefined || v === "") ? undefined : Number(String(v).replace(",", "."));

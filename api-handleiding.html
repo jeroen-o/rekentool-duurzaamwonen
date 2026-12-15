@@ -64,7 +64,7 @@ td:first-child code{white-space:nowrap}
 .basis input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--rand);border-radius:7px;min-width:min(100%,360px)}
 .knop{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:2px solid var(--primary);border-radius:8px;padding:6px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:var(--primary);color:#fff}
 .knop.sec{background:#fff;color:var(--primary)}
-.probeer{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end}
+.probeer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end}
 @media (max-width:560px){.probeer{grid-template-columns:1fr 1fr}.probeer .knop{grid-column:1/-1}}
 .probeer input,.probeer select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--rand);border-radius:7px}
 .probeer label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
@@ -137,7 +137,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
         <button type="button" class="knop sec" id="basisZet">Toepassen</button>
       </div>
       <div class="stap"><span class="nr">1</span><div><strong>Woninggegevens bij een adres</strong><pre><code data-basis>curl "{BASIS}/v1/woning?postcode=7311KZ&amp;huisnummer=110"</code></pre></div></div>
-      <div class="stap"><span class="nr">2</span><div><strong>Woninggegevens + volledige berekening in één keer</strong><pre><code data-basis>curl "{BASIS}/v1/berekening?postcode=7311KZ&amp;huisnummer=110&amp;bewoners=3&amp;stroom=3500&amp;gas=1500"</code></pre></div></div>
+      <div class="stap"><span class="nr">2</span><div><strong>Woninggegevens + volledige berekening in één keer</strong><pre><code data-basis>curl "{BASIS}/v1/berekening?postcode=7311KZ&amp;huisnummer=110&amp;bewoners=3&amp;stroom=3500&amp;gas=1500&amp;terugleververgoeding=0.05"</code></pre></div></div>
       <div class="stap"><span class="nr">3</span><div><strong>Zelf de invoer bepalen (JSON)</strong><pre><code data-basis>curl -X POST "{BASIS}/v1/berekening" \
   -H "Content-Type: application/json" \
   -d '{"verbruik":{"bewoners":2,"stroom_kwh":2900,"gas_m3":1350},"maatregelen":{"zon":{"aan":false}}}'</code></pre></div></div>
@@ -146,6 +146,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
       <form class="probeer" id="probeerForm" autocomplete="off">
         <div><label for="pPc">Postcode</label><input id="pPc" value="7311 KZ"></div>
         <div><label for="pHn">Huisnummer</label><input id="pHn" value="110"></div>
+        <div><label for="pTv">Teruglevering €/kWh</label><input id="pTv" value="0.05" inputmode="decimal"></div>
         <div><label for="pEp">Endpoint</label><select id="pEp"><option value="woning">/v1/woning</option><option value="berekening">/v1/berekening</option></select></div>
         <button type="submit" class="knop">Verstuur</button>
       </form>
@@ -249,7 +250,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
       <h2>5. Berekening via een adres (GET)</h2>
       <div class="endpoint"><span class="methode get">GET</span>/v1/berekening</div>
       <p>Haalt de woninggegevens op en rekent direct alle maatregelen door. Bouwjaar, woningtype, m² per maatregel, label-indicatie en woningwaarde komen uit <a href="#woning">/v1/woning</a>. Op basis van het bouwjaar staan maatregelen die waarschijnlijk al aanwezig zijn uit. Elke parameter hieronder overschrijft de opgehaalde waarde. Zonder <code>postcode</code> rekent de API met de standaardwaarden.</p>
-      <pre><code data-basis>GET {BASIS}/v1/berekening?postcode=7311KZ&amp;huisnummer=110&amp;bewoners=3&amp;gas=1800&amp;stroom=3200&amp;zon_aantal=10&amp;wp_type=hybride</code></pre>
+      <pre><code data-basis>GET {BASIS}/v1/berekening?postcode=7311KZ&amp;huisnummer=110&amp;bewoners=3&amp;gas=1800&amp;stroom=3200&amp;zon_aantal=10&amp;wp_type=hybride&amp;terugleververgoeding=0.05</code></pre>
 
       <h3 id="berekening-parameters">Alle parameters</h3>
       <div class="tabel"><table>
@@ -287,7 +288,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
           <tr><td colspan="3"><strong>Zonnestroom</strong></td></tr>
           <tr><td><code>saldering</code></td><td>nee</td><td>Salderingsregeling toepassen (stopt per 1 januari 2027).</td></tr>
           <tr><td><code>eigen_verbruik</code></td><td>30</td><td>% zonnestroom dat direct zelf wordt verbruikt (zonder saldering).</td></tr>
-          <tr><td><code>terugleververgoeding</code></td><td>0.0696</td><td>Vergoeding per teruggeleverde kWh.</td></tr>
+          <tr><td><code>terugleververgoeding</code><span class="verplicht">verplicht bij zonnepanelen</span></td><td>–</td><td>Netto vergoeding per teruggeleverde kWh uit het energiecontract van de klant, na aftrek van terugleverkosten. <code>0</code> als er geen vergoeding is. Staan zonnepanelen aan (standaard) en ontbreekt dit veld, dan volgt foutcode <code>400 terugleververgoeding_verplicht</code>. Met <code>zon=nee</code> is het niet nodig.</td></tr>
         </tbody>
       </table></div>
     </section>
@@ -316,7 +317,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
   "instellingen": {
     "tapwater_m3_pp": 80, "cop": 4.5, "kwh_per_m3": 9.6,
     "wp_per_paneel": 430, "opbrengst_kwh_per_wp": 0.8,
-    "saldering": false, "eigen_verbruik_pct": 30, "terugleververgoeding": 0.0696,
+    "saldering": false, "eigen_verbruik_pct": 30, "terugleververgoeding": 0.05,
     "waardestijging_pct": 107
   }
 }</code></pre>
@@ -393,6 +394,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
           <tr><td>400</td><td><code>ongeldige_postcode</code></td><td>Postcode niet in de vorm 1234AB.</td></tr>
           <tr><td>400</td><td><code>ongeldig_huisnummer</code></td><td>Geen of geen numeriek huisnummer.</td></tr>
           <tr><td>400</td><td><code>ongeldige_json</code></td><td>De body van een POST is geen geldige JSON.</td></tr>
+          <tr><td>400</td><td><code>terugleververgoeding_verplicht</code></td><td>Zonnepanelen staan aan, maar de terugleververgoeding van de klant ontbreekt. Geef <code>terugleververgoeding</code> mee (GET) of <code>instellingen.terugleververgoeding</code> (POST), of zet zonnepanelen uit.</td></tr>
           <tr><td>404</td><td><code>adres_niet_gevonden</code></td><td>Het adres bestaat niet in de BAG.</td></tr>
           <tr><td>404</td><td><code>niet_gevonden</code></td><td>Onbekend endpoint.</td></tr>
           <tr><td>409</td><td><code>toevoeging_nodig</code></td><td>Meerdere adressen op dit huisnummer. Het veld <code>keuzes</code> bevat de mogelijke adressen met hun <code>toevoeging</code>; stuur de aanroep opnieuw met <code>toevoeging=</code>.</td></tr>
@@ -440,7 +442,8 @@ const r = await fetch(`${basis}/v1/berekening`, {
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     adres: { postcode: "7311KZ", huisnummer: 110 },
-    verbruik: { bewoners: 3, gas_m3: 1800, stroom_kwh: 3200 }
+    verbruik: { bewoners: 3, gas_m3: 1800, stroom_kwh: 3200 },
+    instellingen: { terugleververgoeding: 0.05 }   // verplicht bij zonnepanelen
   })
 });
 const { berekening } = await r.json();
@@ -465,7 +468,8 @@ for m in r.json()["berekening"]["maatregelen"]:
       <div class="tabpaneel" data-paneel="php" hidden><pre><code data-basis>&lt;?php
 $basis = "{BASIS}";
 $url = $basis . "/v1/berekening?" . http_build_query([
-    "postcode" =&gt; "7311KZ", "huisnummer" =&gt; 110, "bewoners" =&gt; 3, "gas" =&gt; 1800
+    "postcode" =&gt; "7311KZ", "huisnummer" =&gt; 110, "bewoners" =&gt; 3, "gas" =&gt; 1800,
+    "terugleververgoeding" =&gt; 0.05
 ]);
 $data = json_decode(file_get_contents($url), true);
 echo $data["berekening"]["totalen"]["besparing_per_maand"];</code></pre></div>
@@ -473,7 +477,7 @@ echo $data["berekening"]["totalen"]["besparing_per_maand"];</code></pre></div>
         <p>In Excel: <em>Gegevens → Gegevens ophalen → Uit andere bronnen → Leeg query → Geavanceerde editor</em>:</p>
         <pre><code data-basis>let
     Bron = Json.Document(Web.Contents("{BASIS}/v1/berekening",
-        [Query = [postcode = "7311KZ", huisnummer = "110", bewoners = "3"]])),
+        [Query = [postcode = "7311KZ", huisnummer = "110", bewoners = "3", terugleververgoeding = "0.05"]])),
     Maatregelen = Table.FromRecords(Bron[berekening][maatregelen])
 in
     Maatregelen</code></pre></div>
@@ -484,7 +488,7 @@ in
       <ul>
         <li><strong>Gasbesparing:</strong> per isolatiemaatregel een percentage van het resterende gas voor verwarming (kruipruimte 15%, spouw 25%, dak 35%, glas slaap 20%, glas leef 25%), cumulatief toegepast. Het gas voor warm water (80 m³ per bewoner) telt niet mee.</li>
         <li><strong>Warmtepomp:</strong> een hybride warmtepomp bespaart 70% van de resterende warmtevraag, een elektrische 100% plus het warm water. Het extra stroomverbruik (m³ × 9,6 kWh ÷ COP 4,5) gaat van de besparing af. Advies vermogen: warmtevraag × 9,6 ÷ 1.600 uur → 6, 9 of 12 kW.</li>
-        <li><strong>Zonnepanelen:</strong> opbrengst = aantal × 430 Wp × 0,8 kWh/Wp. Zonder saldering levert 30% eigen verbruik de stroomprijs op en de rest de terugleververgoeding.</li>
+        <li><strong>Zonnepanelen:</strong> opbrengst = aantal × 430 Wp × 0,8 kWh/Wp. Zonder saldering levert 30% eigen verbruik de stroomprijs op en de rest de terugleververgoeding van de klant (verplichte invoer).</li>
         <li><strong>Subsidie (ISDE 2026, <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/isolatiemaatregelen" target="_blank" rel="noopener">rvo.nl ↗</a>):</strong> per m² bij 2 of meer maatregelen (ook isolatie + warmtepomp, binnen 24 maanden): HR++ glas € 50 (3–45 m², alle glas samen), dak € 30 (20–200 m²), spouwmuur € 8 (10–170 m²), bodem € 6 en vloer € 11 (20–130 m²). Bij 1 maatregel 50%. Boven het maximum wordt de subsidie over het maximum berekend. Warmtepomp (lucht-water en hybride): € 1.025 + € 225 per kW, zonder A+++-bonus; het werkelijke bedrag staat per model in de meldcodelijst van RVO.</li>
         <li><strong>Financiering:</strong> eerst Warmtefonds tot het maximum (annuïtair), de rest via hypotheek of krediet met de gekozen aflosvorm. Lineair: aflossing ÷ looptijd + rente over het volle bedrag (eerste maand). Aflossingsvrij: alleen rente.</li>
         <li><strong>Woningwaarde:</strong> gemiddelde WOZ-waarde van de buurt × CBS-prijsindex sinds de WOZ-peildatum × (eigen woonoppervlakte ÷ mediaan in de omgeving)<sup>0,7</sup>, begrensd tussen 0,6 en 1,6.</li>
@@ -581,7 +585,8 @@ in
     e.preventDefault();
     var out = document.querySelector("#resultaat code");
     if (/jouwdomein/.test(basis)) { out.textContent = "Vul eerst het echte adres van de API in bij ‘Adres van de API’."; return; }
-    var url = basis + "/v1/" + document.getElementById("pEp").value + "?postcode=" + encodeURIComponent(document.getElementById("pPc").value) + "&huisnummer=" + encodeURIComponent(document.getElementById("pHn").value);
+    var url = basis + "/v1/" + document.getElementById("pEp").value + "?postcode=" + encodeURIComponent(document.getElementById("pPc").value) + "&huisnummer=" + encodeURIComponent(document.getElementById("pHn").value)
+      + (document.getElementById("pEp").value === "berekening" ? "&terugleververgoeding=" + encodeURIComponent(document.getElementById("pTv").value.replace(",", ".")) : "");
     out.textContent = "GET " + url + "\n\nBezig…";
     fetch(url).then(function(r){ return r.text().then(function(t){ out.textContent = "HTTP " + r.status + "\n\n" + t; }); })
       .catch(function(){ out.textContent = "De API is niet bereikbaar op " + basis + ". Controleer het adres."; });

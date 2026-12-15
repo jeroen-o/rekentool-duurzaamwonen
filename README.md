@@ -51,6 +51,10 @@ In de map `api/` staat een eigen API met dezelfde woninggegevens en hetzelfde re
 
 Rente hypotheek/krediet standaard 5%, aflosvorm annuïtair (keuze: annuïtair, lineair, aflossingsvrij), looptijd 5–30 jaar (standaard 30). Bij lineair toont de tool de maandlast van de eerste maand.
 
+## Terugleververgoeding
+
+Verplicht veld per klant zodra zonnepanelen aan staan (geen open bron voor een gemiddelde). Zonder waarde toont de rekentool geen uitkomst en is printen uitgeschakeld; de API geeft `400 terugleververgoeding_verplicht`. `0` is toegestaan.
+
 ## Energietarieven
 
 Stroom- en gasprijs komen uit [CBS – Gemiddelde energietarieven voor consumenten (85592NED)](https://www.cbs.nl/nl-nl/cijfers/detail/85592NED): variabel leveringstarief + energiebelasting, incl. btw, laatst gepubliceerde maand. De rekentool haalt ze bij het openen op (handmatig ingevulde tarieven blijven staan); de API gebruikt ze als `prijs_stroom`/`prijs_gas` ontbreken. Valt CBS weg, dan gelden de standaardwaarden van november 2026 (€ 0,2809 per kWh, € 1,4729 per m³).
@@ -74,5 +78,5 @@ Omgezet vanuit de Excel *Rekentool duurzaam maatregelen Particulieren (V extern)
 
 ## Aandachtspunten (compliance)
 
-- ISDE-bedragen zijn bijgewerkt naar 2026 (rvo.nl; warmtepomp € 1.025 + € 225/kW). Warmtefonds-voorwaarden (0%, max € 27.000, 240 mnd) en terugleververgoeding komen uit de Excel en moeten periodiek worden geactualiseerd. Energietarieven worden automatisch bij CBS opgehaald.
+- ISDE-bedragen zijn bijgewerkt naar 2026 (rvo.nl; warmtepomp € 1.025 + € 225/kW). Warmtefonds-voorwaarden (0%, max € 27.000, 240 mnd) komen uit de Excel en moeten periodiek worden geactualiseerd. Energietarieven worden automatisch bij CBS opgehaald.
 - Energielabel en woningwaarde (waardestijging = 107% van de investering) zijn indicatief; disclaimers staan in de tool en in het rapport.

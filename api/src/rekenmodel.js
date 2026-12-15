@@ -51,7 +51,7 @@ export const STANDAARD = {
   verbruik: { bewoners:3, stroom_kwh:null, gas_m3:null, prijs_stroom:0.2809, prijs_gas:1.4729 },
   financiering: { rente_pct:5, looptijd_mnd:360, aflosvorm:"annuitair", warmtefonds:{ aan:true, max:27000, rente_pct:0, looptijd_mnd:240 }, subsidie_aftrekken:false },
   instellingen: { tapwater_m3_pp:80, cop:4.5, kwh_per_m3:9.6, wp_per_paneel:430, opbrengst_kwh_per_wp:0.8,
-                  saldering:false, eigen_verbruik_pct:30, terugleververgoeding:0.0696, waardestijging_pct:107 }
+                  saldering:false, eigen_verbruik_pct:30, terugleververgoeding:null, waardestijging_pct:107 }
 };
 
 const GRENS = { glasLeef:2000, glasSlaap:2000, dak:1974, spouw:1974, kruip:1983 };
@@ -184,6 +184,12 @@ export function bereken(invoer = {}){
   const wpP = Math.max(1, I.wp_per_paneel), opbr = I.opbrengst_kwh_per_wp;
   const advPanelen = Math.ceil((stroom+extraKwh)/(wpP*opbr));
   if (aan("zon")) {
+    const tv = I.terugleververgoeding;
+    if (tv === null || tv === undefined || tv === "" || !isFinite(+tv) || +tv < 0) {
+      const f = new Error("Bij zonnepanelen is de terugleververgoeding van de klant verplicht (instellingen.terugleververgoeding in €/kWh, 0 als er geen vergoeding is).");
+      f.status = 400; f.code = "terugleververgoeding_verplicht"; throw f;
+    }
+    I.terugleververgoeding = +tv;
     const n = Math.round(M.zon.aantal), omv = M.zon.omvormer === "micro" ? "micro" : "string";
     const tab = omv==="string" ? CFG.zonString : CFG.zonMicro;
     const r = { id:"zon", naam:n+" zonnepanelen ("+(omv==="string"?"stringomvormer":"micro-omvormers")+")", sub:0, m3:0, waarschuwingen:[] };

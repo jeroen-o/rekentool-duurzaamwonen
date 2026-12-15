@@ -48,7 +48,7 @@ input:focus,select:focus{outline:2px solid var(--primary-2);outline-offset:0;bor
 .eenheid.euro span{left:10px;right:auto}
 .hint{font-size:12px;color:var(--tekst-l);margin-top:3px}
 .knop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:2px solid var(--primary);border-radius:8px;padding:8px 16px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:var(--primary);color:#fff}
-.knop:disabled{opacity:.6;cursor:wait}
+.knop:disabled{opacity:.6;cursor:not-allowed}
 .knop:hover{filter:brightness(.95)}
 .knop.sec{background:#fff;color:var(--primary);border:2px solid var(--primary-2)}
 .knop.klein{min-height:32px;padding:4px 10px;font-size:12px}
@@ -108,6 +108,9 @@ tfoot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:0}
 .melding.info{background:var(--info-bg);color:#1d4f86}
 .melding.warn{background:var(--warn-bg);color:var(--warn)}
 .melding.err{background:var(--err-bg);color:var(--rood)}
+.verplicht{font-size:11px;font-weight:700;color:var(--rood);margin-left:4px;white-space:nowrap}
+input.ongeldig{border-color:var(--rood)!important;box-shadow:0 0 0 3px var(--err-bg)}
+.ontbreekt{grid-column:1/-1}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .links a{font-size:13px;font-weight:600;color:var(--primary-2)}
 .eyebrow{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
@@ -192,6 +195,9 @@ footer a{color:var(--primary-2);font-weight:600}
         <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="pStroom" data-fmt="4" value="0,2809"></div></div>
       <div class="veld"><label for="pGas">Gasprijs per m³</label>
         <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="pGas" data-fmt="4" value="1,4729"></div></div>
+      <div class="veld"><label for="terug">Terugleververgoeding per kWh <span class="verplicht" id="terugVerplicht">verplicht bij zonnepanelen</span></label>
+        <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="terug" data-fmt="4" value="" placeholder="uit contract klant" aria-describedby="terugHint"></div>
+        <div class="hint" id="terugHint">Netto vergoeding per kWh uit het energiecontract van de klant, na aftrek van eventuele terugleverkosten. Vul 0 in als er geen vergoeding is.</div></div>
       <div class="veld" style="grid-column:1/-1"><div class="hint"><span id="tariefHint">Standaardtarieven: gemiddelde variabele tarieven voor consumenten van november 2026, incl. btw (leveringstarief + energiebelasting).</span> Bron: <a href="https://www.cbs.nl/nl-nl/cijfers/detail/85592NED" target="_blank" rel="noopener">CBS – Gemiddelde energietarieven voor consumenten ↗</a>. Vervang ze door de tarieven van de klant.</div></div>
     </div>
   </div>
@@ -258,8 +264,6 @@ footer a{color:var(--primary-2);font-weight:600}
           <div class="hint">De salderingsregeling stopt per 1 januari 2027. Zonder saldering levert alleen het direct verbruikte deel de volle stroomprijs op; het teruggeleverde deel levert de terugleververgoeding op.</div></div>
         <div class="veld"><label for="eigen">Direct eigen verbruik zonnestroom</label>
           <div class="eenheid"><input type="text" inputmode="numeric" id="eigen" value="30"><span>%</span></div></div>
-        <div class="veld"><label for="terug">Terugleververgoeding per kWh</label>
-          <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="terug" data-fmt="4" value="0,0696"></div></div>
         <div class="veld"><label for="wsFactor">Waardestijging woning t.o.v. investering</label>
           <div class="eenheid"><input type="text" inputmode="numeric" id="wsFactor" value="107"><span>%</span></div></div>
       </div>
@@ -309,7 +313,7 @@ footer a{color:var(--primary-2);font-weight:600}
 <script>
 (function(){
 "use strict";
-var VERSIE = "1.3 (dec 2026)";
+var VERSIE = "1.4 (dec 2026)";
 
 /* =====================================================================
    CONFIGURATIE — consumentenprijzen incl. btw (afgeleid uit de Excel
@@ -582,6 +586,11 @@ function bereken(){
     bespMnd:bespMnd,voordeel:voordeel,huidigJaar:huidigJaar,nieuwJaar:nieuwJaar,huidigLabel:huidigLabel,nieuwLabel:nieuwLabel,
     waarde:waarde,stijging:stijging,terugverdien:terugverdien,opAanvraag:opAanvraag,isdeFactor:isdeFactor,cat:cat,
     gas:gas,gasVerw:gasVerw,tap:tap,stroom:stroom,pS:pS,pG:pG,extraKwh:extraKwh,saldering:document.getElementById("saldering").checked};
+  var terugOntbreekt = aan("zon") && document.getElementById("terug").value.trim()==="";
+  document.getElementById("terug").classList.toggle("ongeldig", terugOntbreekt);
+  document.getElementById("terugVerplicht").style.display = aan("zon") ? "" : "none";
+  document.getElementById("print").disabled = terugOntbreekt;
+  if(terugOntbreekt){ window.__R=null; toonOntbreekt(); return; }
   render(R); window.__R=R;
 }
 
@@ -603,6 +612,11 @@ function tabelHTML(R, print){
   return h;
 }
 
+function toonOntbreekt(){
+  document.getElementById("tegels").innerHTML='<div class="melding err ontbreekt"><strong>Vul de terugleververgoeding in.</strong> Bij zonnepanelen is de vergoeding uit het energiecontract van de klant verplicht; zonder dat bedrag is de opbrengst van de panelen niet te berekenen. <a href="#terug" id="naarTerug">Naar het veld</a></div>';
+  ["tabel","fin","energie"].forEach(function(id){ document.getElementById(id).innerHTML=""; });
+  var a=document.getElementById("naarTerug"); if(a) a.addEventListener("click", function(e){ e.preventDefault(); var el=document.getElementById("terug"); el.scrollIntoView({block:"center"}); el.focus(); });
+}
 function render(R){
   document.getElementById("tegels").innerHTML=
     '<div class="tegel"><div class="lbl">Besparing energie per maand</div><div class="val">'+eur(R.bespMnd)+'</div></div>'+
@@ -665,6 +679,7 @@ function printRapport(){
 /* ---------- Invoerformattering ---------- */
 function formatteer(el){
   var d=el.dataset.fmt; if(d===undefined) return;
+  if(el.id==="terug" && el.value.trim()==="") return;   // verplicht veld: leeg laten tot het is ingevuld
   var v=parseNL(el.value); el.value=fmt(v, Number(d));
 }
 
