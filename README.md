@@ -47,6 +47,10 @@ In de map `api/` staat een eigen API met dezelfde woninggegevens en hetzelfde re
 - **Testen:** `cd api && npm test` (`OFFLINE=1` slaat de tests met externe bronnen over).
 - Het rekenmodel staat in `api/src/rekenmodel.js`. Pas je prijzen of subsidies aan in `index.html`, pas ze dan ook daar aan.
 
+## Financiering
+
+Rente hypotheek/krediet standaard 5%, aflosvorm annuïtair (keuze: annuïtair, lineair, aflossingsvrij), looptijd 5–30 jaar (standaard 30). Bij lineair toont de tool de maandlast van de eerste maand.
+
 ## Energietarieven
 
 Stroom- en gasprijs komen uit [CBS – Gemiddelde energietarieven voor consumenten (85592NED)](https://www.cbs.nl/nl-nl/cijfers/detail/85592NED): variabel leveringstarief + energiebelasting, incl. btw, laatst gepubliceerde maand. De rekentool haalt ze bij het openen op (handmatig ingevulde tarieven blijven staan); de API gebruikt ze als `prijs_stroom`/`prijs_gas` ontbreken. Valt CBS weg, dan gelden de standaardwaarden van november 2026 (€ 0,2809 per kWh, € 1,4729 per m³).
@@ -70,5 +74,5 @@ Omgezet vanuit de Excel *Rekentool duurzaam maatregelen Particulieren (V extern)
 
 ## Aandachtspunten (compliance)
 
-- ISDE-bedragen en Warmtefonds-voorwaarden (0%, max € 27.000, 240 mnd) komen uit de Excel en moeten periodiek worden geactualiseerd. Energietarieven worden automatisch bij CBS opgehaald.
+- ISDE-bedragen zijn bijgewerkt naar 2026 (rvo.nl; warmtepomp € 1.025 + € 225/kW). Warmtefonds-voorwaarden (0%, max € 27.000, 240 mnd) en terugleververgoeding komen uit de Excel en moeten periodiek worden geactualiseerd. Energietarieven worden automatisch bij CBS opgehaald.
 - Energielabel en woningwaarde (waardestijging = 107% van de investering) zijn indicatief; disclaimers staan in de tool en in het rapport.

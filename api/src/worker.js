@@ -3,7 +3,7 @@
 import { CFG, STANDAARD, bereken } from "./rekenmodel.js";
 import { woningGegevens, energieTarieven, ApiFout } from "./woning.js";
 
-const VERSIE = "1.1.0";
+const VERSIE = "1.2.0";
 const DISCLAIMER = "Indicatie, geen offerte, advies of taxatie. Prijzen, subsidies (ISDE), besparingen, energielabel en woningwaarde zijn schattingen op basis van gemiddelden en open data. Aan deze uitkomsten kunnen geen rechten worden ontleend.";
 const BRONNEN = [
   "Kadaster – BAG, via PDOK (CC0)",
@@ -62,7 +62,7 @@ function invoerUitQuery(q){
     verbruik: { bewoners: getal(q.get("bewoners")), stroom_kwh: getal(q.get("stroom")), gas_m3: getal(q.get("gas")), prijs_stroom: getal(q.get("prijs_stroom")), prijs_gas: getal(q.get("prijs_gas")) },
     maatregelen: mt,
     financiering: {
-      rente_pct: getal(q.get("rente")), looptijd_mnd: getal(q.get("looptijd")), subsidie_aftrekken: bool(q.get("subsidie_aftrekken")),
+      rente_pct: getal(q.get("rente")), looptijd_mnd: getal(q.get("looptijd")), aflosvorm: q.get("aflosvorm") || undefined, subsidie_aftrekken: bool(q.get("subsidie_aftrekken")),
       warmtefonds: { aan: bool(q.get("warmtefonds")), max: getal(q.get("warmtefonds_max")), rente_pct: getal(q.get("warmtefonds_rente")), looptijd_mnd: getal(q.get("warmtefonds_looptijd")) }
     },
     instellingen: { saldering: bool(q.get("saldering")), eigen_verbruik_pct: getal(q.get("eigen_verbruik")), terugleververgoeding: getal(q.get("terugleververgoeding")) }
@@ -120,7 +120,7 @@ export default {
       if (pad === "/v1/uitgangspunten" && request.method === "GET") {
         let tarieven = null; try { tarieven = await energieTarieven(); } catch (e) { /* niet bereikbaar */ }
         return json({ versie: VERSIE, energietarieven: tarieven, prijzen_incl_btw: { isolatie: CFG.prijs, warmtepomp: CFG.wpPrijs, zonnepanelen_string: CFG.zonString, zonnepanelen_micro: CFG.zonMicro },
-          subsidie_isde: { isolatie_per_m2_bij_2_of_meer_maatregelen: CFG.isde, warmtepomp_per_kw: CFG.wpSubsidie, regel: "Bij 1 maatregel 50% van het bedrag per m²." },
+          subsidie_isde: { isolatie_per_m2_bij_2_of_meer_maatregelen: CFG.isde, warmtepomp_per_kw: CFG.wpSubsidie, regel: "ISDE 2026 (rvo.nl). Bedragen per m² gelden bij 2 of meer maatregelen (isolatie + isolatie of isolatie + warmtepomp, binnen 24 maanden); bij 1 maatregel 50%. Warmtepomp: € 1.025 + € 225 per kW, zonder A+++-bonus." },
           besparing_gas: CFG.besparing, standaard_m2_per_woningtype: CFG.m2, gemiddeld_verbruik_per_bewoners: CFG.gemiddeld,
           standaardinvoer: STANDAARD, disclaimer: DISCLAIMER });
       }

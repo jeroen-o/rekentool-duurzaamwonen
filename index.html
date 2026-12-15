@@ -207,9 +207,23 @@ footer a{color:var(--primary-2);font-weight:600}
     <h2><span class="nr">5</span>Financiering</h2>
     <div class="rij">
       <div class="veld"><label for="rente">Rente hypotheek / krediet</label>
-        <div class="eenheid"><input type="text" inputmode="decimal" id="rente" data-fmt="2" value="4,00"><span>%</span></div></div>
+        <div class="eenheid"><input type="text" inputmode="decimal" id="rente" data-fmt="2" value="5,00"><span>%</span></div></div>
+      <div class="veld"><label for="aflosvorm">Aflosvorm</label>
+        <select id="aflosvorm">
+          <option value="annuitair" selected>Annuïtair</option>
+          <option value="lineair">Lineair</option>
+          <option value="aflossingsvrij">Aflossingsvrij</option>
+        </select></div>
       <div class="veld"><label for="looptijd">Looptijd hypotheek / krediet</label>
-        <div class="eenheid"><input type="text" inputmode="numeric" id="looptijd" value="360"><span>mnd</span></div></div>
+        <select id="looptijd">
+          <option value="60">5 jaar (60 mnd)</option>
+          <option value="120">10 jaar (120 mnd)</option>
+          <option value="180">15 jaar (180 mnd)</option>
+          <option value="240">20 jaar (240 mnd)</option>
+          <option value="300">25 jaar (300 mnd)</option>
+          <option value="360" selected>30 jaar (360 mnd)</option>
+        </select></div>
+      <div class="veld"><label>&nbsp;</label><div class="hint" id="aflosHint" style="margin-top:8px">Gelijke maandlast gedurende de looptijd.</div></div>
       <div class="veld" style="grid-column:1/-1">
         <label><input type="checkbox" id="wfAan" checked style="accent-color:var(--primary)"> Deels financieren via het Nationaal Warmtefonds</label></div>
       <div class="veld wf"><label for="wfMax">Maximum Warmtefonds</label>
@@ -282,7 +296,7 @@ footer a{color:var(--primary-2);font-weight:600}
     <div class="disclaimer" id="disclaimer">
       <p><strong>Let op: dit is een indicatie, geen offerte of advies.</strong> Prijzen, besparingen, subsidies en het energielabel zijn schattingen op basis van gemiddelden. Aan deze uitkomsten kunnen geen rechten worden ontleend.</p>
       <p>Het energielabel is puur indicatief en geldt alleen als alle gekozen maatregelen worden uitgevoerd. Het definitieve label wordt bepaald door een onafhankelijk EPA-adviseur.</p>
-      <p>Subsidie (ISDE): controleer de actuele bedragen en voorwaarden op rvo.nl/isde. Warmtefonds: de rente en het maximum hangen af van inkomen en voorwaarden; zie warmtefonds.nl.</p>
+      <p>Subsidie (ISDE): bedragen 2026 volgens rvo.nl; bij 2 of meer maatregelen (ook isolatie + warmtepomp, binnen 24 maanden) geldt het volle bedrag, anders 50%. Warmtepomp: € 1.025 + € 225 per kW, zonder A+++-bonus; het werkelijke bedrag staat per model in de meldcodelijst. Controleer de actuele bedragen en voorwaarden op rvo.nl/isde. Warmtefonds: de rente en het maximum hangen af van inkomen en voorwaarden; zie warmtefonds.nl.</p>
       <p>Woningwaarde: rekenkundige schatting op basis van de gemiddelde WOZ-waarde in de buurt (CBS), de prijsindex en de woonoppervlakte. Geen taxatie en niet bruikbaar als onderpandwaarde.</p>
     </div>
   </div>
@@ -295,7 +309,7 @@ footer a{color:var(--primary-2);font-weight:600}
 <script>
 (function(){
 "use strict";
-var VERSIE = "1.2 (dec 2026)";
+var VERSIE = "1.3 (dec 2026)";
 
 /* =====================================================================
    CONFIGURATIE — consumentenprijzen incl. btw (afgeleid uit de Excel
@@ -323,17 +337,17 @@ var CFG = {
     hybride:    {6:11945.64, 9:12619.65, 12:12923.01},
     elektrisch: {6:15157.98, 9:15832.01, 12:16135.36}
   },
-  wpSubsidie: {6:2550, 9:2850, 12:3150},
+  wpSubsidie: {6:2375, 9:3050, 12:3725},   // ISDE 2026 lucht-water/hybride: € 1.025 + € 225 per kW (zonder A+++-bonus)
   // zonnepanelen incl. installatie (0% btw), per aantal panelen
   zonString: {4:2952.10,5:3690.12,6:4422.93,7:4833.15,8:5243.36,9:5790.78,10:6336.81,11:7252.92,12:7569.39,13:7897.00,14:8168.96,15:8549.43,16:9114.94,17:9684.62,18:10254.31,19:10823.99,20:11393.68,21:11963.36,22:12533.04,23:13102.73,24:13672.41,25:14242.09,26:14811.78,27:15381.46,28:15951.15,29:16520.83,30:17090.51},
   zonMicro:  {4:4065.10,5:5081.38,6:5936.54,7:6389.64,8:6842.74,9:7295.83,10:8305.43,11:8758.53,12:9211.63,13:9664.72,14:10223.55,15:10676.65,16:11388.35,17:12100.13,18:12811.90,19:13523.67,20:14235.44,21:14947.21,22:15658.99,23:16370.76,24:17082.53,25:17794.30,26:18506.07,27:19217.85,28:19929.62,29:20641.39,30:21353.16},
-  // ISDE-subsidie per m² bij 2 of meer maatregelen (bij 1 maatregel: 50%) en minimale oppervlakte
+  // ISDE 2026 (rvo.nl) per m² bij 2 of meer maatregelen (bij 1 maatregel: 50%), minimale en maximale oppervlakte
   isde: {
-    glas:  {perM2:46, min:8},
-    dak:   {perM2:30, min:20},
-    spouw: {perM2:8,  min:10},
-    bodem: {perM2:6,  min:20},
-    vloer: {perM2:11, min:20}
+    glas:  {perM2:50, min:3,  max:45},   // HR++ glas; min/max voor alle glas samen
+    dak:   {perM2:30, min:20, max:200},
+    spouw: {perM2:8,  min:10, max:170},
+    bodem: {perM2:6,  min:20, max:130},
+    vloer: {perM2:11, min:20, max:130}
   },
   // richtlijn besparing op het gas voor verwarming (cumulatief toegepast)
   besparing: { glasLeef:0.25, glasSlaap:0.20, dak:0.35, spouw:0.25, kruip:0.15, hybride:0.70 },
@@ -358,6 +372,15 @@ function parseNL(s){
 }
 function val(id){ return parseNL(document.getElementById(id).value); }
 function pmt(rJaar, n, P){ if(P<=0||n<=0) return 0; var r=rJaar/12; return r===0 ? P/n : P*r/(1-Math.pow(1+r,-n)); }
+/* Bruto maandlast: annuïtair (gelijk), lineair (eerste maand, daarna dalend), aflossingsvrij (alleen rente) */
+function maandlast(rJaar, n, P, vorm){
+  if(P<=0) return 0;
+  if(vorm==="aflossingsvrij") return P*rJaar/12;
+  if(vorm==="lineair") return n>0 ? P/n + P*rJaar/12 : 0;
+  return pmt(rJaar, n, P);
+}
+var AFLOSVORM = { annuitair:"annuïtair", lineair:"lineair, 1e maand", aflossingsvrij:"aflossingsvrij" };
+var AFLOSHINT = { annuitair:"Gelijke maandlast gedurende de looptijd.", lineair:"Maandlast in de eerste maand; daarna daalt die elke maand.", aflossingsvrij:"Alleen rente; aan het einde van de looptijd staat het hele bedrag nog open." };
 
 /* ---------- Maatregelen-UI ---------- */
 var MT = [
@@ -440,11 +463,14 @@ function bereken(){
   if(aan("dak")) cat++; if(aan("spouw")) cat++; if(aan("kruip")) cat++; if(aan("wp")) cat++;
   var isdeFactor = cat>=2 ? 1 : 0.5;
 
+  var glasTotaal=(aan("glasLeef")?m2("glasLeef"):0)+(aan("glasSlaap")?m2("glasSlaap"):0);
   function isolatie(id, naam, prijsKey, isdeKey, minKey){
     var opp=m2(id), w=document.getElementById("w_"+id), warn=[];
     var p=CFG.prijs[prijsKey], bruto = opp>0 ? p.start+opp*p.perM2 : 0;
-    var s=CFG.isde[isdeKey], sub = opp>=s.min ? opp*s.perM2*isdeFactor : 0;
-    if(opp>0 && opp<s.min) warn.push("Onder de minimale oppervlakte voor subsidie ("+s.min+" m²).");
+    var s=CFG.isde[isdeKey], totaal = isdeKey==="glas" ? glasTotaal : opp;
+    var sub = totaal>=s.min ? opp*Math.min(1, s.max/totaal)*s.perM2*isdeFactor : 0;
+    if(opp>0 && totaal<s.min) warn.push("Onder de minimale oppervlakte voor subsidie ("+s.min+" m²"+(isdeKey==="glas"?", alle glas samen":"")+").");
+    if(totaal>s.max) warn.push("Subsidie over maximaal "+s.max+" m²"+(isdeKey==="glas"?" (alle glas samen)":"")+".");
     if(opp>0 && opp<CFG.minUitvoering[minKey]) warn.push("Onder de minimale oppervlakte voor uitvoering ("+CFG.minUitvoering[minKey]+" m²); prijs mogelijk afwijkend.");
     w.textContent=warn.join(" ");
     return {id:id, naam:naam, bruto:bruto, sub:Math.min(sub,bruto), m3:0, kwh:0, eur:0};
@@ -531,7 +557,8 @@ function bereken(){
   var wfDeel = wfAan ? Math.min(teFin, val("wfMax")) : 0;
   var hypDeel = teFin-wfDeel;
   var wfMnd = pmt(val("wfRente")/100, Math.round(val("wfLooptijd")), wfDeel);
-  var hypMnd = pmt(val("rente")/100, Math.round(val("looptijd")), hypDeel);
+  var aflosvorm = document.getElementById("aflosvorm").value;
+  var hypMnd = maandlast(val("rente")/100, Math.round(val("looptijd")), hypDeel, aflosvorm);
   var lastMnd = wfMnd+hypMnd;
   var bespMnd = tot.eur/12;
   var voordeel = bespMnd-lastMnd;
@@ -589,7 +616,7 @@ function render(R){
     '<div>Netto investering na subsidie</div><div>'+eur(R.netto)+'</div>'+
     '<div class="tot">Te financieren</div><div class="tot">'+eur(R.teFin)+'</div>';
   if(R.wfAan) f+='<div>Via Warmtefonds ('+fmt(val("wfRente"),2)+'%, '+Math.round(val("wfLooptijd"))+' mnd)</div><div>'+eur(R.wfDeel)+' → '+eur(R.wfMnd)+' p/m</div>';
-  f+='<div>Via hypotheek / krediet ('+fmt(val("rente"),2)+'%, '+Math.round(val("looptijd"))+' mnd)</div><div>'+eur(R.hypDeel)+' → '+eur(R.hypMnd)+' p/m</div>'+
+  f+='<div>Via hypotheek / krediet ('+fmt(val("rente"),2)+'%, '+Math.round(val("looptijd"))+' mnd, '+AFLOSVORM[document.getElementById("aflosvorm").value]+')</div><div>'+eur(R.hypDeel)+' → '+eur(R.hypMnd)+' p/m</div>'+
     '<div class="tot">Maandlast financiering (bruto)</div><div class="tot">'+eur(R.lastMnd,2)+'</div>'+
     '<div>Terugverdientijd netto investering</div><div>'+(isFinite(R.terugverdien)&&R.terugverdien>0?"± "+fmt(R.terugverdien,1)+" jaar":"–")+'</div>';
   if(R.opAanvraag) f+='<div style="grid-column:1/-1;color:#a85f00;font-size:12px">Eén of meer maatregelen zijn op aanvraag en niet meegeteld in de totalen.</div>';
@@ -984,6 +1011,7 @@ function zetGemiddeld(){
 }
 ["stroom","gas"].forEach(function(id){ document.getElementById(id).addEventListener("input", function(){ verbruikHandmatig=true; document.getElementById("gemiddeld").style.display=""; }); });
 document.getElementById("bewoners").addEventListener("change", function(){ zetGemiddeld(); bereken(); });
+document.getElementById("aflosvorm").addEventListener("change", function(){ document.getElementById("aflosHint").textContent=AFLOSHINT[this.value]; });
 document.getElementById("gemiddeld").addEventListener("click", function(){
   verbruikHandmatig=false; this.style.display="none"; zetGemiddeld(); bereken();
 });
