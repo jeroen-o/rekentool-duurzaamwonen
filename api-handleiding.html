@@ -123,6 +123,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
           <tr><td>Aanwezigheid</td><td>Welke maatregelen op basis van het bouwjaar waarschijnlijk al aanwezig zijn</td><td>Rekenregel</td></tr>
           <tr><td>Energielabel</td><td>Indicatie op basis van bouwjaar, en het verwachte label na verduurzamen</td><td>Rekenregel</td></tr>
           <tr><td>Woningwaarde</td><td>Schatting met bandbreedte en volledige opbouw</td><td>CBS + BAG</td></tr>
+          <tr><td>Energietarieven</td><td>Actuele gemiddelde stroom- en gasprijs voor consumenten, incl. btw</td><td>CBS</td></tr>
           <tr><td>Berekening</td><td>Per maatregel: investering, ISDE-subsidie, netto investering, gasbesparing, besparing per maand en maandlast. Daarnaast de totalen, financiering (Warmtefonds en hypotheek), energiekosten voor en na, en advies over vermogen warmtepomp en aantal zonnepanelen.</td><td>Rekenmodel rekentool</td></tr>
         </tbody>
       </table></div>
@@ -265,7 +266,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
           <tr><td><code>bewoners</code></td><td>3</td><td>Aantal bewoners (1 t/m 6). Bepaalt het gas voor warm water (80 m³ p.p.) en het gemiddelde verbruik als je geen verbruik meegeeft.</td></tr>
           <tr><td><code>stroom</code></td><td>gemiddelde</td><td>Stroomverbruik per jaar in kWh.</td></tr>
           <tr><td><code>gas</code></td><td>gemiddelde</td><td>Gasverbruik per jaar in m³.</td></tr>
-          <tr><td><code>prijs_stroom</code>, <code>prijs_gas</code></td><td>0.3949 / 1.3872</td><td>Tarief per kWh en per m³, inclusief btw.</td></tr>
+          <tr><td><code>prijs_stroom</code>, <code>prijs_gas</code></td><td>actueel CBS-tarief</td><td>Tarief per kWh en per m³, inclusief btw. Laat je ze weg, dan gebruikt de API het laatst gepubliceerde gemiddelde variabele tarief van <a href="https://www.cbs.nl/nl-nl/cijfers/detail/85592NED" target="_blank" rel="noopener">CBS – Gemiddelde energietarieven voor consumenten ↗</a> (leveringstarief + energiebelasting). Is CBS niet bereikbaar, dan 0.2809 / 1.4729 (november 2026).</td></tr>
           <tr><td colspan="3"><strong>Maatregelen</strong> (aan/uit: <code>ja</code>/<code>nee</code>)</td></tr>
           <tr><td><code>glasLeef</code>, <code>glasSlaap</code>, <code>dak</code>, <code>spouw</code>, <code>kruip</code></td><td>uit bouwjaar</td><td>Isolatiemaatregel aan of uit.</td></tr>
           <tr><td><code>glasLeef_m2</code>, <code>glasSlaap_m2</code>, <code>dak_m2</code>, <code>spouw_m2</code>, <code>kruip_m2</code></td><td>uit 3D BAG</td><td>Oppervlakte in m².</td></tr>
@@ -347,7 +348,14 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
     "warmtefonds":          { "bedrag": 27000,    "rente_pct": 0, "looptijd_mnd": 240, "maandlast": 112.5 },
     "hypotheek_of_krediet": { "bedrag": 10786.92, "rente_pct": 4, "looptijd_mnd": 360, "maandlast": 51.5 }
   },
-  "energie":      { "kosten_nu_per_maand": 288.58, "kosten_na_per_maand": 111.67, "toelichting": "variabele kosten, excl. vastrecht" },
+  "energie": {
+    "kosten_nu_per_maand": 266.04, "kosten_na_per_maand": 88.12, "toelichting": "variabele kosten, excl. vastrecht",
+    "tarieven": {
+      "periode": "2026MM11", "maand": "november 2026", "stroom_per_kwh": 0.2809, "gas_per_m3": 1.4729,
+      "opbouw": { "stroom": { "leveringstarief": 0.17, "energiebelasting": 0.11085 }, "gas": { "leveringstarief": 0.7461, "energiebelasting": 0.7268 } },
+      "bron": "https://www.cbs.nl/nl-nl/cijfers/detail/85592NED", "gebruikt": "CBS november 2026"
+    }
+  },
   "energielabel": { "huidig": "E", "indicatie_na": "A" },
   "woningwaarde": { "nu": 400000, "indicatieve_stijging": 40432, "na_verduurzaming": 440432 },
   "advies":       { "warmtepomp": { "berekende_warmtevraag_kw": 5.29, "advies_kw": 6 }, "aantal_zonnepanelen": 12 },
@@ -360,6 +368,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
           <tr><td><code>investering</code>, <code>subsidie</code>, <code>netto_investering</code></td><td>Bedragen in euro, incl. btw. De tekst <code>"op aanvraag"</code> als er geen prijs is (warmtepomp boven 12 kW, meer dan 30 panelen). Deze tellen niet mee in de totalen.</td></tr>
           <tr><td><code>besparing_per_maand</code></td><td>Besparing op de energierekening. Bij de warmtepomp is het extra stroomverbruik er al vanaf getrokken.</td></tr>
           <tr><td><code>maandlast_aandeel</code></td><td>Aandeel van de maatregel in de totale financieringslast, naar verhouding van de investering.</td></tr>
+          <tr><td><code>energie.tarieven</code></td><td>De stroom- en gasprijs waarmee is gerekend, met opbouw en bron. <code>gebruikt</code> is <code>CBS &lt;maand&gt;</code>, <code>eigen invoer</code> of <code>standaardwaarden (CBS niet bereikbaar)</code>.</td></tr>
           <tr><td><code>totalen.netto_voordeel_per_maand</code></td><td>Besparing min maandlast financiering. Negatief = per maand duurder.</td></tr>
           <tr><td><code>totalen.terugverdientijd_jaar</code></td><td>Netto investering gedeeld door de besparing per jaar.</td></tr>
           <tr><td><code>woningwaarde.indicatieve_stijging</code></td><td>Waardestijging = investering × <code>waardestijging_pct</code> (standaard 107%). Een aanname, geen marktgegeven.</td></tr>
@@ -370,7 +379,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
     <section class="panel" id="uitgangspunten">
       <h2>8. Uitgangspunten</h2>
       <div class="endpoint"><span class="methode get">GET</span>/v1/uitgangspunten</div>
-      <p>Geeft alle prijzen (incl. btw), ISDE-subsidiebedragen, besparingspercentages, standaard-m² per woningtype, gemiddeld verbruik per aantal bewoners en de standaardinvoer. Handig om in je eigen toepassing te tonen waarmee is gerekend.</p>
+      <p>Geeft de actuele energietarieven (CBS), alle prijzen (incl. btw), ISDE-subsidiebedragen, besparingspercentages, standaard-m² per woningtype, gemiddeld verbruik per aantal bewoners en de standaardinvoer. Handig om in je eigen toepassing te tonen waarmee is gerekend.</p>
       <pre><code data-basis>GET {BASIS}/v1/uitgangspunten</code></pre>
     </section>
 
@@ -478,6 +487,7 @@ in
         <li><strong>Subsidie (ISDE):</strong> bedrag per m² bij 2 of meer maatregelen, 50% bij 1 maatregel, met een minimale oppervlakte. Warmtepomp: vast bedrag per vermogen.</li>
         <li><strong>Financiering:</strong> annuïtair. Eerst Warmtefonds tot het maximum, de rest via hypotheek of krediet.</li>
         <li><strong>Woningwaarde:</strong> gemiddelde WOZ-waarde van de buurt × CBS-prijsindex sinds de WOZ-peildatum × (eigen woonoppervlakte ÷ mediaan in de omgeving)<sup>0,7</sup>, begrensd tussen 0,6 en 1,6.</li>
+        <li><strong>Energietarieven:</strong> gemiddeld variabel leveringstarief (contractprijs) + energiebelasting, incl. btw, van de laatst gepubliceerde maand bij <a href="https://www.cbs.nl/nl-nl/cijfers/detail/85592NED" target="_blank" rel="noopener">CBS – Gemiddelde energietarieven voor consumenten ↗</a>. Vaste kosten (vastrecht, netbeheer) en de vermindering energiebelasting tellen niet mee, omdat die niet veranderen door verduurzamen. De waarde wordt 6 uur bewaard.</li>
         <li><strong>Energielabel na:</strong> huidig label plus punten per maatregel (isolatie 1, warmtepomp 2, 12+ zonnepanelen 2), maximaal A.</li>
       </ul>
     </section>
@@ -490,7 +500,7 @@ in
           <tr><td>Kadaster – BAG, via PDOK</td><td>CC0</td><td>Niet verplicht</td></tr>
           <tr><td>PDOK Locatieserver</td><td>CC0</td><td>Niet verplicht</td></tr>
           <tr><td>3D BAG (TU Delft / 3DGI)</td><td>CC BY 4.0</td><td><strong>Verplicht:</strong> “© 3DBAG by tudelft3d and 3DGI”</td></tr>
-          <tr><td>CBS – Kerncijfers wijken en buurten, Prijsindex bestaande koopwoningen</td><td>CC BY 4.0</td><td><strong>Verplicht:</strong> “Bron: CBS”</td></tr>
+          <tr><td>CBS – Kerncijfers wijken en buurten, Prijsindex bestaande koopwoningen, <a href="https://www.cbs.nl/nl-nl/cijfers/detail/85592NED" target="_blank" rel="noopener">CBS – Gemiddelde energietarieven voor consumenten ↗</a></td><td>CC BY 4.0</td><td><strong>Verplicht:</strong> “Bron: CBS”</td></tr>
         </tbody>
       </table></div>
       <div class="melding warn">Toon je gegevens uit deze API in je eigen toepassing, vermeld dan de bronnen uit het veld <code>bronnen</code> in je toepassing.</div>

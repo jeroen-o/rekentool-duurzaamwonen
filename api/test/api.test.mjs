@@ -7,12 +7,20 @@ const call = async (pad, init) => { const r = await worker.fetch(new Request("ht
 let ok = 0; const t = async (naam, fn) => { await fn(); ok++; console.log("✓", naam); };
 
 await t("Excel-case: investering, subsidie, maandlast", () => {
-  const r = bereken({ woning:{type:"hoek",bouwjaar:1965,label:"E"}, verbruik:{bewoners:4,stroom_kwh:4566,gas_m3:3444}, maatregelen:{wp:{vermogen:6}}, instellingen:{saldering:true} });
+  const r = bereken({ woning:{type:"hoek",bouwjaar:1965,label:"E"}, verbruik:{bewoners:4,stroom_kwh:4566,gas_m3:3444,prijs_stroom:0.3949,prijs_gas:1.3872}, maatregelen:{wp:{vermogen:6}}, instellingen:{saldering:true} });
   assert.equal(Math.round(r.totalen.investering), 37787);
   assert.equal(r.totalen.subsidie, 6204);
   assert.equal(r.totalen.maandlast_financiering, 164);
   assert.equal(r.totalen.besparing_per_maand, 431.87);
   assert.equal(r.energielabel.indicatie_na, "A");
+});
+if (process.env.OFFLINE !== "1") await t("energietarieven CBS (online)", async () => {
+  const r = await call("/v1/berekening");
+  const tf = r.body.berekening.energie.tarieven;
+  assert.ok(/^CBS /.test(tf.gebruikt)); assert.ok(tf.stroom_per_kwh > 0.1 && tf.gas_per_m3 > 0.5);
+  assert.equal(r.body.berekening.invoer.verbruik.prijs_gas, tf.gas_per_m3);
+  const e = await call("/v1/berekening?prijs_stroom=0.3&prijs_gas=1.2");
+  assert.equal(e.body.berekening.energie.tarieven.gebruikt, "eigen invoer"); assert.equal(e.body.berekening.invoer.verbruik.prijs_gas, 1.2);
 });
 await t("index", async () => { const r = await call("/"); assert.equal(r.status, 200); assert.ok(r.body.endpoints); });
 await t("uitgangspunten", async () => { const r = await call("/v1/uitgangspunten"); assert.equal(r.status, 200); assert.ok(r.body.prijzen_incl_btw.isolatie.glas); });

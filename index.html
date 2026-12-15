@@ -189,10 +189,10 @@ footer a{color:var(--primary-2);font-weight:600}
         <div class="hint">Zolang je het verbruik niet zelf invult, vult de tool het gemiddelde verbruik bij het aantal bewoners in (bron: Gaslicht.com, 2023). Vul bij voorkeur het werkelijke verbruik van de jaarafrekening in.</div>
       </div>
       <div class="veld"><label for="pStroom">Stroomprijs per kWh</label>
-        <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="pStroom" data-fmt="4" value="0,3949"></div></div>
+        <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="pStroom" data-fmt="4" value="0,2809"></div></div>
       <div class="veld"><label for="pGas">Gasprijs per m³</label>
-        <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="pGas" data-fmt="4" value="1,3872"></div></div>
-      <div class="veld" style="grid-column:1/-1"><div class="hint">Standaardtarieven: gemiddelde variabele tarieven van leveranciers per november 2023. Vervang ze door de actuele tarieven van de klant.</div></div>
+        <div class="eenheid euro"><span>€</span><input type="text" inputmode="decimal" id="pGas" data-fmt="4" value="1,4729"></div></div>
+      <div class="veld" style="grid-column:1/-1"><div class="hint"><span id="tariefHint">Standaardtarieven: gemiddelde variabele tarieven voor consumenten van november 2026, incl. btw (leveringstarief + energiebelasting).</span> Bron: <a href="https://www.cbs.nl/nl-nl/cijfers/detail/85592NED" target="_blank" rel="noopener">CBS – Gemiddelde energietarieven voor consumenten ↗</a>. Vervang ze door de tarieven van de klant.</div></div>
     </div>
   </div>
 
@@ -295,7 +295,7 @@ footer a{color:var(--primary-2);font-weight:600}
 <script>
 (function(){
 "use strict";
-var VERSIE = "1.1 (dec 2026)";
+var VERSIE = "1.2 (dec 2026)";
 
 /* =====================================================================
    CONFIGURATIE — consumentenprijzen incl. btw (afgeleid uit de Excel
@@ -988,6 +988,20 @@ document.getElementById("gemiddeld").addEventListener("click", function(){
   verbruikHandmatig=false; this.style.display="none"; zetGemiddeld(); bereken();
 });
 zetGemiddeld();
+/* Actuele energietarieven (CBS 85592NED): variabel leveringstarief + energiebelasting, incl. btw */
+var tariefHandmatig=false;
+["pStroom","pGas"].forEach(function(id){ document.getElementById(id).addEventListener("input", function(){ tariefHandmatig=true; }); });
+var MAANDEN=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+haalJSON("https://opendata.cbs.nl/ODataApi/odata/85592NED/TypedDataSet?$format=json&$filter="+encodeURIComponent("Btw eq 'A048944'")+"&$select=Perioden,VariabelLeveringstariefContractprijs_3,Energiebelasting_6,VariabelLeveringstariefContractprijs_9,Energiebelasting_14", 10000)
+  .then(function(j){
+    var r=(j.value||[]).filter(function(x){ return /MM/.test(x.Perioden) && x.VariabelLeveringstariefContractprijs_3>0 && x.VariabelLeveringstariefContractprijs_9>0 && x.Energiebelasting_6!=null && x.Energiebelasting_14!=null; }).pop();
+    if(!r) return;
+    var s=r.VariabelLeveringstariefContractprijs_9+r.Energiebelasting_14, g=r.VariabelLeveringstariefContractprijs_3+r.Energiebelasting_6;
+    var maand=MAANDEN[+r.Perioden.slice(6)-1]+" "+r.Perioden.slice(0,4);
+    document.getElementById("tariefHint").textContent="Standaardtarieven: gemiddelde variabele tarieven voor consumenten van "+maand+", incl. btw (leveringstarief "+fmt(r.VariabelLeveringstariefContractprijs_9,4)+" + energiebelasting "+fmt(r.Energiebelasting_14,4)+" per kWh; "+fmt(r.VariabelLeveringstariefContractprijs_3,4)+" + "+fmt(r.Energiebelasting_6,4)+" per m³).";
+    if(tariefHandmatig) return;
+    document.getElementById("pStroom").value=fmt(s,4); document.getElementById("pGas").value=fmt(g,4); bereken();
+  }).catch(function(){ /* standaardwaarden blijven staan */ });
 document.getElementById("print").addEventListener("click", printRapport);
 bereken();
 })();

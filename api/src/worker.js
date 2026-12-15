@@ -1,15 +1,15 @@
 /* API rekentool duurzaam wonen.
    Standaard fetch-handler: draait op Cloudflare Workers, Deno Deploy, Bun en Node (zie dev-server.mjs). */
 import { CFG, STANDAARD, bereken } from "./rekenmodel.js";
-import { woningGegevens, ApiFout } from "./woning.js";
+import { woningGegevens, energieTarieven, ApiFout } from "./woning.js";
 
-const VERSIE = "1.0.0";
+const VERSIE = "1.1.0";
 const DISCLAIMER = "Indicatie, geen offerte, advies of taxatie. Prijzen, subsidies (ISDE), besparingen, energielabel en woningwaarde zijn schattingen op basis van gemiddelden en open data. Aan deze uitkomsten kunnen geen rechten worden ontleend.";
 const BRONNEN = [
   "Kadaster – BAG, via PDOK (CC0)",
   "PDOK Locatieserver (CC0)",
   "© 3DBAG by tudelft3d and 3DGI (CC BY 4.0)",
-  "CBS – Kerncijfers wijken en buurten en Prijsindex bestaande koopwoningen (CC BY 4.0)"
+  "CBS – Kerncijfers wijken en buurten, Prijsindex bestaande koopwoningen en Gemiddelde energietarieven voor consumenten (CC BY 4.0)"
 ];
 
 const CORS = {
@@ -21,6 +21,22 @@ function json(data, status = 200, extra = {}){
   return new Response(JSON.stringify(data, null, 2), {
     status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": status===200 ? "public, max-age=3600" : "no-store", ...CORS, ...extra }
   });
+}
+/** Vult ontbrekende energietarieven aan met de actuele CBS-tarieven; valt terug op de standaardwaarden. */
+async function metTarieven(invoer){
+  let tarieven = null;
+  try { tarieven = await energieTarieven(); } catch (e) { /* standaardwaarden */ }
+  const v = { ...(invoer.verbruik || {}) };
+  const eigenS = v.prijs_stroom !== undefined && v.prijs_stroom !== null, eigenG = v.prijs_gas !== undefined && v.prijs_gas !== null;
+  if (tarieven) { if (!eigenS) v.prijs_stroom = tarieven.stroom_per_kwh; if (!eigenG) v.prijs_gas = tarieven.gas_per_m3; }
+  const bron = eigenS && eigenG ? "eigen invoer" : tarieven ? `CBS ${tarieven.maand}` : "standaardwaarden (CBS niet bereikbaar)";
+  return { invoer: { ...invoer, verbruik: v }, energietarieven: { ...(tarieven || {}), gebruikt: bron } };
+}
+async function antwoordBerekening(w, invoer){
+  const t = await metTarieven(invoer);
+  const b = bereken(t.invoer);
+  b.energie = { ...b.energie, tarieven: t.energietarieven };
+  return json({ woning: w, berekening: b, disclaimer: DISCLAIMER, bronnen: BRONNEN });
 }
 function fout(e){
   if (e instanceof ApiFout) return json({ fout: { code: e.code, melding: e.message, ...(e.extra || {}) } }, e.status);
@@ -102,7 +118,8 @@ export default {
       }
 
       if (pad === "/v1/uitgangspunten" && request.method === "GET") {
-        return json({ versie: VERSIE, prijzen_incl_btw: { isolatie: CFG.prijs, warmtepomp: CFG.wpPrijs, zonnepanelen_string: CFG.zonString, zonnepanelen_micro: CFG.zonMicro },
+        let tarieven = null; try { tarieven = await energieTarieven(); } catch (e) { /* niet bereikbaar */ }
+        return json({ versie: VERSIE, energietarieven: tarieven, prijzen_incl_btw: { isolatie: CFG.prijs, warmtepomp: CFG.wpPrijs, zonnepanelen_string: CFG.zonString, zonnepanelen_micro: CFG.zonMicro },
           subsidie_isde: { isolatie_per_m2_bij_2_of_meer_maatregelen: CFG.isde, warmtepomp_per_kw: CFG.wpSubsidie, regel: "Bij 1 maatregel 50% van het bedrag per m²." },
           besparing_gas: CFG.besparing, standaard_m2_per_woningtype: CFG.m2, gemiddeld_verbruik_per_bewoners: CFG.gemiddeld,
           standaardinvoer: STANDAARD, disclaimer: DISCLAIMER });
@@ -117,7 +134,7 @@ export default {
         const eigen = invoerUitQuery(q);
         let w = null, invoer = eigen;
         if (q.get("postcode")) { w = await woningGegevens(q.get("postcode"), q.get("huisnummer"), q.get("toevoeging")); invoer = invoerUitWoning(w, eigen); }
-        return json({ woning: w, berekening: bereken(invoer), disclaimer: DISCLAIMER, bronnen: BRONNEN });
+        return await antwoordBerekening(w, invoer);
       }
 
       if (pad === "/v1/berekening" && request.method === "POST") {
@@ -127,7 +144,7 @@ export default {
           w = await woningGegevens(body.adres.postcode, body.adres.huisnummer, body.adres.toevoeging);
           invoer = invoerUitWoning(w, body);
         }
-        return json({ woning: w, berekening: bereken(invoer), disclaimer: DISCLAIMER, bronnen: BRONNEN });
+        return await antwoordBerekening(w, invoer);
       }
 
       return json({ fout: { code: "niet_gevonden", melding: "Onbekend endpoint. Zie / voor de beschikbare endpoints." } }, 404);

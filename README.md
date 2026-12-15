@@ -47,6 +47,10 @@ In de map `api/` staat een eigen API met dezelfde woninggegevens en hetzelfde re
 - **Testen:** `cd api && npm test` (`OFFLINE=1` slaat de tests met externe bronnen over).
 - Het rekenmodel staat in `api/src/rekenmodel.js`. Pas je prijzen of subsidies aan in `index.html`, pas ze dan ook daar aan.
 
+## Energietarieven
+
+Stroom- en gasprijs komen uit [CBS – Gemiddelde energietarieven voor consumenten (85592NED)](https://www.cbs.nl/nl-nl/cijfers/detail/85592NED): variabel leveringstarief + energiebelasting, incl. btw, laatst gepubliceerde maand. De rekentool haalt ze bij het openen op (handmatig ingevulde tarieven blijven staan); de API gebruikt ze als `prijs_stroom`/`prijs_gas` ontbreken. Valt CBS weg, dan gelden de standaardwaarden van november 2026 (€ 0,2809 per kWh, € 1,4729 per m³).
+
 ## Bron
 
 Omgezet vanuit de Excel *Rekentool duurzaam maatregelen Particulieren (V extern)*. Uitkomsten zijn gecontroleerd tegen de Excel: investering, subsidie en financieringslast komen overeen (afrondingsverschil < € 1).
@@ -66,5 +70,5 @@ Omgezet vanuit de Excel *Rekentool duurzaam maatregelen Particulieren (V extern)
 
 ## Aandachtspunten (compliance)
 
-- ISDE-bedragen, energietarieven (nov 2023) en Warmtefonds-voorwaarden (0%, max € 27.000, 240 mnd) komen uit de Excel en moeten periodiek worden geactualiseerd.
+- ISDE-bedragen en Warmtefonds-voorwaarden (0%, max € 27.000, 240 mnd) komen uit de Excel en moeten periodiek worden geactualiseerd. Energietarieven worden automatisch bij CBS opgehaald.
 - Energielabel en woningwaarde (waardestijging = 107% van de investering) zijn indicatief; disclaimers staan in de tool en in het rapport.

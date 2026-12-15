@@ -48,7 +48,7 @@ export const LABELS = ["G","F","E","D","C","B","A"];
 /** Standaard rekenuitgangspunten (zelfde als de rekentool). */
 export const STANDAARD = {
   woning: { type:"hoek", bouwjaar:1965, label:"E", waarde:400000 },
-  verbruik: { bewoners:3, stroom_kwh:null, gas_m3:null, prijs_stroom:0.3949, prijs_gas:1.3872 },
+  verbruik: { bewoners:3, stroom_kwh:null, gas_m3:null, prijs_stroom:0.2809, prijs_gas:1.4729 },
   financiering: { rente_pct:4, looptijd_mnd:360, warmtefonds:{ aan:true, max:27000, rente_pct:0, looptijd_mnd:240 }, subsidie_aftrekken:false },
   instellingen: { tapwater_m3_pp:80, cop:4.5, kwh_per_m3:9.6, wp_per_paneel:430, opbrengst_kwh_per_wp:0.8,
                   saldering:false, eigen_verbruik_pct:30, terugleververgoeding:0.0696, waardestijging_pct:107 }

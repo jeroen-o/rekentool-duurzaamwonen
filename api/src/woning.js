@@ -9,7 +9,9 @@ export const BRON = {
   bag3d: "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.",
   wijkenbuurten: "https://service.pdok.nl/cbs/wijkenbuurten/",
   cbsIndex: "https://opendata.cbs.nl/ODataApi/odata/85773NED/TypedDataSet",
-  cbsIndexV4: "https://datasets.cbs.nl/odata/v1/CBS/85773NED/Observations"
+  cbsIndexV4: "https://datasets.cbs.nl/odata/v1/CBS/85773NED/Observations",
+  cbsTarievenV4: "https://datasets.cbs.nl/odata/v1/CBS/85592NED/Observations",
+  cbsTarievenPagina: "https://www.cbs.nl/nl-nl/cijfers/detail/85592NED"
 };
 export const GLAS_AANDEEL = 0.18;
 const WAARDE = { elasticiteit:0.7, minFactor:0.6, maxFactor:1.6, marge:0.15, jaren:[2025,2024,2023,2022] };
@@ -232,4 +234,29 @@ export async function woningGegevens(postcodeIn, huisnummerIn, toevoegingIn, opt
     },
     meldingen
   };
+}
+
+/* Gemiddelde energietarieven voor consumenten (CBS 85592NED), incl. btw:
+   variabel leveringstarief (contractprijs) + energiebelasting. Laatste maand met alle vier de waarden. */
+const MAANDEN = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+let tariefCache = null;
+export async function energieTarieven(){
+  if (tariefCache && Date.now() - tariefCache.t < 6 * 3600e3) return tariefCache.v;
+  const maten = { M007924_1:"gas_levering", A045057_1:"gas_eb", M007924_2:"stroom_levering", A045057_2:"stroom_eb" };
+  const f = `Btw eq 'A048944' and contains(Perioden,'MM') and (${Object.keys(maten).map(m => `Measure eq '${m}'`).join(" or ")})`;
+  const j = await haalJSON(`${BRON.cbsTarievenV4}?$select=Measure,Perioden,Value&$filter=${encodeURIComponent(f)}`, 12000, 86400);
+  const per = {};
+  for (const r of j.value || []) if (r.Value != null) (per[r.Perioden] ||= {})[maten[r.Measure]] = r.Value;
+  const periode = Object.keys(per).sort().reverse().find(k => ["gas_levering","gas_eb","stroom_levering","stroom_eb"].every(x => per[k][x] != null));
+  if (!periode) throw new Error("geen tarieven");
+  const x = per[periode], r4 = n => Math.round(n * 1e4) / 1e4;
+  const v = {
+    periode, maand: `${MAANDEN[+periode.slice(6) - 1]} ${periode.slice(0, 4)}`,
+    stroom_per_kwh: r4(x.stroom_levering + x.stroom_eb), gas_per_m3: r4(x.gas_levering + x.gas_eb),
+    opbouw: { stroom: { leveringstarief: x.stroom_levering, energiebelasting: x.stroom_eb }, gas: { leveringstarief: x.gas_levering, energiebelasting: x.gas_eb } },
+    toelichting: "Gemiddelde variabele tarieven voor consumenten incl. btw (leveringstarief + energiebelasting), excl. vaste kosten en vermindering energiebelasting.",
+    bron: BRON.cbsTarievenPagina
+  };
+  tariefCache = { t: Date.now(), v };
+  return v;
 }
